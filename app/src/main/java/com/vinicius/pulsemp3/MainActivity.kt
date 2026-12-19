@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -160,18 +161,19 @@ private fun PulseMp3App(
                 ) {
                     Column {
                         Text("PulseMP3", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text("Sua música, offline.", style = MaterialTheme.typography.bodySmall)
+                        Text("SUA BIBLIOTECA OFFLINE", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = onScanRequested) { Text("↻ Atualizar") }
                 }
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("Músicas", "Artistas", "Álbuns", "Pastas", "Favoritas", "Playlists")) { tab ->
-                        Button(
+                        FilterChip(
+                            selected = activeTab == tab,
                             onClick = { viewModel.selectTab(tab) },
-                            shape = RoundedCornerShape(24.dp),
-                            enabled = activeTab != tab
-                        ) { Text(tab) }
+                            label = { Text(tab) }
+                        )
                     }
                 }
 
@@ -189,7 +191,30 @@ private fun PulseMp3App(
                     }
                 }
 
-                Text(scanMessage, style = MaterialTheme.typography.labelSmall)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        when (activeTab) {
+                            "Músicas" -> "Sua coleção"
+                            "Favoritas" -> "Suas favoritas"
+                            "Artistas" -> "Artistas"
+                            "Álbuns" -> "Álbuns"
+                            "Pastas" -> "Pastas"
+                            else -> "Playlists"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("${allTracks.size} faixas", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (scanMessage.isNotBlank()) {
+                    Text(scanMessage, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
                 when (activeTab) {
                     "Playlists" -> {
@@ -499,9 +524,13 @@ private fun PlayerPanel(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("TOCANDO AGORA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Text(artist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Text("TOCANDO AGORA", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(title.ifBlank { "Escolha uma música" }, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(artist.ifBlank { "Sua próxima faixa começa aqui" },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1)
             Slider(
                 value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
                 onValueChange = { onSeek(it.toLong()) },
