@@ -22,6 +22,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks ORDER BY title COLLATE NOCASE ASC")
     suspend fun getAll(): List<TrackEntity>
 
+    @Query("SELECT mediaStoreId FROM tracks WHERE isFavorite = 1")
+    suspend fun getFavoriteIds(): List<Long>
+
     @Query("SELECT COUNT(*) FROM tracks")
     suspend fun count(): Int
 
