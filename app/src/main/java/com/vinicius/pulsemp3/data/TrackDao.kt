@@ -19,6 +19,9 @@ interface TrackDao {
     @Query("UPDATE tracks SET isFavorite = :favorite WHERE mediaStoreId = :trackId")
     suspend fun setFavorite(trackId: Long, favorite: Boolean)
 
+    @Query("SELECT * FROM tracks ORDER BY title COLLATE NOCASE ASC")
+    suspend fun getAll(): List<TrackEntity>
+
     @Query("SELECT COUNT(*) FROM tracks")
     suspend fun count(): Int
 
