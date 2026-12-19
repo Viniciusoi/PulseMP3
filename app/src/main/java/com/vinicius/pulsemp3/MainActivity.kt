@@ -485,9 +485,9 @@ private fun FullNowPlayingScreen(
             valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
             enabled = durationMs > 0L,
             colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Color.White, activeTrackColor = Color(0xFF9D8CFF),
-                inactiveTrackColor = Color(0xFF39364F),
-                thumbColor = Color(0xFFF4F3FA)
+                thumbColor = Color(0xFFF4F3FA),
+                activeTrackColor = Color(0xFF9D8CFF),
+                inactiveTrackColor = Color(0xFF39364F)
             )
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
