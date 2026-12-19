@@ -62,11 +62,28 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     private val _activeTab = MutableStateFlow("Músicas")
     val activeTab: StateFlow<String> = _activeTab.asStateFlow()
+    private val _selectedGroup = MutableStateFlow<String?>(null)
+    val selectedGroup: StateFlow<String?> = _selectedGroup.asStateFlow()
 
-    val visibleTracks = combine(tracks, favorites, searchQuery, activeTab) { all, liked, query, tab ->
+    val groupedItems = combine(tracks, activeTab) { all, tab ->
+        when (tab) {
+            "Artistas" -> all.map { it.artist }.distinct().sorted()
+            "Álbuns" -> all.map { it.album }.distinct().sorted()
+            "Pastas" -> all.map { it.folderPath.ifBlank { "Pasta desconhecida" } }.distinct().sorted()
+            else -> emptyList()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val visibleTracks = combine(tracks, favorites, searchQuery, activeTab, selectedGroup) { all, liked, query, tab, group ->
         val source = if (tab == "Favoritas") liked else all
+        val grouped = when (tab) {
+            "Artistas" -> source.filter { it.artist == group }
+            "Álbuns" -> source.filter { it.album == group }
+            "Pastas" -> source.filter { (it.folderPath.ifBlank { "Pasta desconhecida" }) == group }
+            else -> source
+        }
         val normalizedQuery = normalize(query)
-        if (normalizedQuery.isBlank()) source else source.filter { track ->
+        if (normalizedQuery.isBlank()) grouped else grouped.filter { track ->
             listOf(track.title, track.artist, track.album, track.folderPath)
                 .any { normalize(it).contains(normalizedQuery) }
         }
@@ -179,7 +196,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     fun permissionDenied() { _scanMessage.value = "Permissão de áudio negada. Autorize nas configurações para listar suas músicas." }
 
     fun setSearchQuery(value: String) { _searchQuery.value = value }
-    fun selectTab(value: String) { _activeTab.value = value }
+    fun selectTab(value: String) { _activeTab.value = value; _selectedGroup.value = null; _searchQuery.value = "" }
+    fun selectGroup(value: String) { _selectedGroup.value = value }
+    fun clearSelectedGroup() { _selectedGroup.value = null }
 
     fun scanLibrary() {
         viewModelScope.launch {
