@@ -167,7 +167,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         val saved = app.playbackStateStore.data.first()
         val trackId = saved[LAST_TRACK_ID] ?: return
         val position = saved[LAST_POSITION_MS] ?: 0L
-        val library = trackDao.observeAll().first { list -> list.any { it.mediaStoreId == trackId } }
+        val library = trackDao.getAll()
         val index = library.indexOfFirst { it.mediaStoreId == trackId }
         val player = controller ?: return
         if (index >= 0) {
