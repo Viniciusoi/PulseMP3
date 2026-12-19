@@ -1,6 +1,7 @@
 package com.vinicius.pulsemp3
 
 import android.Manifest
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,12 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vinicius.pulsemp3.data.PlaylistEntity
 import com.vinicius.pulsemp3.data.TrackEntity
 import com.vinicius.pulsemp3.playback.PlaybackViewModel
 import com.vinicius.pulsemp3.ui.theme.PulseTheme
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.heightIn
 
 class MainActivity : ComponentActivity() {
@@ -90,6 +95,8 @@ private fun PulseMp3App(
     val allTracks by viewModel.tracks.collectAsState()
     val tracks by viewModel.visibleTracks.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
+    val groupedItems by viewModel.groupedItems.collectAsState()
+    val selectedGroup by viewModel.selectedGroup.collectAsState()
     val playlistTracks by viewModel.selectedPlaylistTracks.collectAsState()
     val selectedPlaylistId by viewModel.selectedPlaylistId.collectAsState()
     val activeTab by viewModel.activeTab.collectAsState()
@@ -127,13 +134,10 @@ private fun PulseMp3App(
                     TextButton(onClick = onScanRequested) { Text("↻ Atualizar") }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Músicas", "Favoritas", "Playlists").forEach { tab ->
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf("Músicas", "Artistas", "Álbuns", "Pastas", "Favoritas", "Playlists")) { tab ->
                         Button(
-                            onClick = {
-                                viewModel.selectTab(tab)
-                                if (tab != "Playlists") viewModel.setSearchQuery("")
-                            },
+                            onClick = { viewModel.selectTab(tab) },
                             shape = RoundedCornerShape(24.dp),
                             enabled = activeTab != tab
                         ) { Text(tab) }
@@ -233,6 +237,46 @@ private fun PulseMp3App(
                             }
                         }
                     }
+                    "Artistas", "Álbuns", "Pastas" -> {
+                        if (selectedGroup == null) {
+                            if (groupedItems.isEmpty()) {
+                                Text("Nenhum item encontrado nesta categoria.")
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(groupedItems, key = { it }) { group ->
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                viewModel.selectGroup(group)
+                                            }
+                                        ) {
+                                            Text(
+                                                group,
+                                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { viewModel.clearSelectedGroup() }) { Text("← Voltar") }
+                                Text(selectedGroup ?: "", fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            if (tracks.isEmpty()) Text("Nenhuma faixa nesta categoria.")
+                            else LibraryTrackList(
+                                tracks = tracks,
+                                playlists = playlists,
+                                modifier = Modifier.weight(1f),
+                                onPlay = viewModel::playTrack,
+                                onFavorite = viewModel::toggleFavorite,
+                                onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
+                            )
+                        }
+                    }
                     else -> {
                         if (tracks.isEmpty()) {
                             Text(
@@ -240,20 +284,14 @@ private fun PulseMp3App(
                                 else "Nenhuma faixa encontrada."
                             )
                         } else {
-                            LazyColumn(
+                            LibraryTrackList(
+                                tracks = tracks,
+                                playlists = playlists,
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                itemsIndexed(tracks, key = { _, track -> track.mediaStoreId }) { index, track ->
-                                    TrackRow(
-                                        track = track,
-                                        playlists = playlists,
-                                        onPlay = { viewModel.playTrack(index) },
-                                        onFavorite = { viewModel.toggleFavorite(track) },
-                                        onAddToPlaylist = { playlist -> viewModel.addTrackToPlaylist(playlist.id, track) }
-                                    )
-                                }
-                            }
+                                onPlay = viewModel::playTrack,
+                                onFavorite = viewModel::toggleFavorite,
+                                onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
+                            )
                         }
                     }
                 }
@@ -307,6 +345,31 @@ private fun PulseMp3App(
 }
 
 @Composable
+private fun LibraryTrackList(
+    tracks: List<TrackEntity>,
+    playlists: List<PlaylistEntity>,
+    modifier: Modifier = Modifier,
+    onPlay: (Int) -> Unit,
+    onFavorite: (TrackEntity) -> Unit,
+    onAddToPlaylist: (PlaylistEntity, TrackEntity) -> Unit
+) {
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        itemsIndexed(tracks, key = { _, track -> track.mediaStoreId }) { index, track ->
+            TrackRow(
+                track = track,
+                playlists = playlists,
+                onPlay = { onPlay(index) },
+                onFavorite = { onFavorite(track) },
+                onAddToPlaylist = { playlist -> onAddToPlaylist(playlist, track) }
+            )
+        }
+    }
+}
+
+@Composable
 private fun TrackRow(
     track: TrackEntity,
     playlists: List<PlaylistEntity>,
@@ -319,7 +382,15 @@ private fun TrackRow(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (track.albumId > 0L) {
+            AsyncImage(
+                model = Uri.parse("content://media/external/audio/albumart/${track.albumId}"),
+                contentDescription = "Capa de ${track.album}",
+                modifier = Modifier.size(48.dp),
+                contentScale = ContentScale.Crop
+            )
+        }
+        Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
             Text(
                 "${track.artist} • ${track.album}",
@@ -353,7 +424,15 @@ private fun PlaylistTrackRow(track: TrackEntity, onPlay: () -> Unit, onRemove: (
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (track.albumId > 0L) {
+            AsyncImage(
+                model = Uri.parse("content://media/external/audio/albumart/${track.albumId}"),
+                contentDescription = "Capa de ${track.album}",
+                modifier = Modifier.size(42.dp),
+                contentScale = ContentScale.Crop
+            )
+        }
+        Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(track.title, maxLines = 1)
             Text(track.artist, style = MaterialTheme.typography.bodySmall)
         }
