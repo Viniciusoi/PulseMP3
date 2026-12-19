@@ -112,6 +112,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     val shuffleEnabled = _shuffleEnabled.asStateFlow()
     private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
     val repeatMode = _repeatMode.asStateFlow()
+    private val _equalizerEnabled = MutableStateFlow(false)
+    val equalizerEnabled = _equalizerEnabled.asStateFlow()
     private val _sleepTimerActive = MutableStateFlow(false)
     val sleepTimerActive = _sleepTimerActive.asStateFlow()
 
@@ -152,6 +154,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 controller = mediaController
                 mediaController.addListener(playerListener)
                 syncPlayerState()
+                _equalizerEnabled.value = PlaybackService.isEqualizerEnabled()
             }.onFailure {
                 _scanMessage.value = "Não foi possível iniciar o serviço de reprodução."
             }
@@ -300,6 +303,15 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             playlistDao.deletePlaylist(id)
             if (_selectedPlaylistId.value == id) _selectedPlaylistId.value = null
+        }
+    }
+
+    fun toggleEqualizer() {
+        val next = !_equalizerEnabled.value
+        if (PlaybackService.setEqualizerEnabled(next)) {
+            _equalizerEnabled.value = next
+        } else {
+            _scanMessage.value = "Equalizador não disponível neste aparelho."
         }
     }
 
