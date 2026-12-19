@@ -9,6 +9,8 @@
     <application
         android:allowBackup="true"
         android:label="PulseMP3"
+        android:icon="@drawable/ic_pulse_launcher"
+        android:roundIcon="@drawable/ic_pulse_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
