@@ -26,12 +26,16 @@ import com.vinicius.pulsemp3.data.TrackEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -73,9 +77,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             "Pastas" -> all.map { it.folderPath.ifBlank { "Pasta desconhecida" } }.distinct().sorted()
             else -> emptyList()
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val visibleTracks = combine(tracks, favorites, searchQuery, activeTab, selectedGroup) { all, liked, query, tab, group ->
+    val visibleTracks = combine(tracks, favorites, searchQuery.debounce(220).distinctUntilChanged(), activeTab, selectedGroup) { all, liked, query, tab, group ->
         val source = if (tab == "Favoritas") liked else all
         val grouped = when (tab) {
             "Artistas" -> source.filter { it.artist == group }
@@ -87,7 +92,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         if (normalizedQuery.isBlank()) grouped else grouped.filter { track ->
             SearchNormalizer.matches(track, query)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _selectedPlaylistId = MutableStateFlow<Long?>(null)
     val selectedPlaylistId: StateFlow<Long?> = _selectedPlaylistId.asStateFlow()
@@ -163,12 +169,13 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             var lastSaveTime = 0L
             while (true) {
                 val activePlayer = controller
-                if (activePlayer != null) {
-                    _positionMs.value = activePlayer.currentPosition.coerceAtLeast(0L)
+                if (activePlayer != null && activePlayer.isPlaying) {
+                    val currentPosition = activePlayer.currentPosition.coerceAtLeast(0L)
+                    if (_positionMs.value != currentPosition) _positionMs.value = currentPosition
                     updateDuration()
                     val now = System.currentTimeMillis()
                     val trackId = activePlayer.currentMediaItem?.mediaId?.toLongOrNull()
-                    if (trackId != null && now - lastSaveTime >= 5_000L) {
+                    if (trackId != null && now - lastSaveTime >= 10_000L) {
                         getApplication<Application>().playbackStateStore.edit { preferences ->
                             preferences[LAST_TRACK_ID] = trackId
                             preferences[LAST_POSITION_MS] = activePlayer.currentPosition.coerceAtLeast(0L)
@@ -176,7 +183,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         lastSaveTime = now
                     }
                 }
-                delay(300)
+                delay(if (activePlayer?.isPlaying == true) 500L else 1_500L)
             }
         }
     }
