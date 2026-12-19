@@ -37,9 +37,6 @@ class MediaLibraryRepository(
 
     suspend fun scanAudioFiles(): Int = withContext(Dispatchers.IO) {
         checkAudioPermission()
-        val lastScanSeconds = context.scanPreferences.data
-            .map { it[LAST_SCAN_KEY] ?: 0L }
-            .first()
 
         val projection = mutableListOf(
             MediaStore.Audio.Media._ID,
@@ -59,24 +56,13 @@ class MediaLibraryRepository(
             projection += MediaStore.MediaColumns.DATA
         }
 
-        val selection = if (lastScanSeconds > 0L) {
-            "${MediaStore.Audio.Media.DATE_MODIFIED} >= ?"
-        } else {
-            null
-        }
-        val selectionArgs = if (selection != null) {
-            arrayOf(lastScanSeconds.toString())
-        } else {
-            null
-        }
-
         val found = mutableListOf<TrackEntity>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         context.contentResolver.query(
             collection,
             projection.toTypedArray(),
-            selection,
-            selectionArgs,
+            null,
+            null,
             "${MediaStore.Audio.Media.DATE_MODIFIED} ASC"
         )?.use { cursor ->
             while (cursor.moveToNext()) {
@@ -110,7 +96,12 @@ class MediaLibraryRepository(
             }
         }
 
-        if (found.isNotEmpty()) trackDao.upsertAll(found)
+        if (found.isNotEmpty()) {
+            trackDao.upsertAll(found)
+            trackDao.deleteMissing(found.map { it.mediaStoreId })
+        } else {
+            trackDao.clearAll()
+        }
         context.scanPreferences.edit { preferences ->
             preferences[LAST_SCAN_KEY] = System.currentTimeMillis() / 1000L
         }
