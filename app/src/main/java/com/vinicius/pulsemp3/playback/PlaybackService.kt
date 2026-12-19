@@ -3,6 +3,7 @@ package com.vinicius.pulsemp3.playback
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -16,6 +17,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val exoPlayer = ExoPlayer.Builder(this).build()
         player = exoPlayer
+        exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL)
         exoPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
         exoPlayer.setHandleAudioBecomingNoisy(true)
 
