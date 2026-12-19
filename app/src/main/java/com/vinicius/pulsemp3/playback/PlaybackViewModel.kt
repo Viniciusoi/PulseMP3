@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.text.Normalizer
 
 private val Context.playbackStateStore by preferencesDataStore(name = "playback_state")
 private val LAST_TRACK_ID = longPreferencesKey("last_track_id")
@@ -85,8 +84,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
         val normalizedQuery = normalize(query)
         if (normalizedQuery.isBlank()) grouped else grouped.filter { track ->
-            listOf(track.title, track.artist, track.album, track.folderPath)
-                .any { normalize(it).contains(normalizedQuery) }
+            SearchNormalizer.matches(track, query)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -364,11 +362,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             updateDuration()
         }
     }
-
-    private fun normalize(value: String): String =
-        Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace("\\p{Mn}+".toRegex(), "")
-            .lowercase()
 
     override fun onCleared() {
         controller?.removeListener(playerListener)
