@@ -65,7 +65,8 @@ class MediaLibraryRepository(
             null,
             null,
             "${MediaStore.Audio.Media.DATE_MODIFIED} ASC"
-        )?.use { cursor ->
+        ) ?: error("Não foi possível consultar os arquivos de áudio.")
+        cursor.use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.longValue(MediaStore.Audio.Media._ID)
                 val title = cursor.stringValue(MediaStore.Audio.Media.TITLE)
