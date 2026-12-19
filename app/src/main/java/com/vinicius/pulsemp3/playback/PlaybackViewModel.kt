@@ -18,6 +18,7 @@ import com.vinicius.pulsemp3.data.PlaylistTrackCrossRef
 import com.vinicius.pulsemp3.data.PulseDatabase
 import com.vinicius.pulsemp3.data.TrackDao
 import com.vinicius.pulsemp3.data.TrackEntity
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
     private val database = PulseDatabase.getInstance(application)
     private val trackDao: TrackDao = database.trackDao()
@@ -226,6 +228,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectPlaylist(id: Long) { _selectedPlaylistId.value = id }
+    fun clearSelectedPlaylist() { _selectedPlaylistId.value = null }
 
     fun addTrackToPlaylist(playlistId: Long, track: TrackEntity) {
         viewModelScope.launch {
