@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -36,13 +37,14 @@ class MediaLibraryRepository(
 
     suspend fun scanAudioFiles(): Int = withContext(Dispatchers.IO) {
         checkAudioPermission()
-        val preferences = context.scanPreferences.data
-        val lastScan = preferences.map { it[LAST_SCAN_KEY] ?: 0L }
-        val lastScanSeconds = kotlinx.coroutines.flow.first(lastScan)
+        val lastScanSeconds = context.scanPreferences.data
+            .map { it[LAST_SCAN_KEY] ?: 0L }
+            .first()
 
         val projection = mutableListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
+            MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
@@ -80,10 +82,10 @@ class MediaLibraryRepository(
             while (cursor.moveToNext()) {
                 val id = cursor.longValue(MediaStore.Audio.Media._ID)
                 val title = cursor.stringValue(MediaStore.Audio.Media.TITLE)
-                    .ifBlank { cursor.stringValue(MediaStore.Audio.Media.DISPLAY_NAME) }
+                    .ifBlank { cursor.stringValue(MediaStore.MediaColumns.DISPLAY_NAME) }
                 if (title.isBlank()) continue
 
-                val relativePath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val folderPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     cursor.stringValue(MediaStore.MediaColumns.RELATIVE_PATH)
                 } else {
                     cursor.stringValue(MediaStore.MediaColumns.DATA)
@@ -103,14 +105,14 @@ class MediaLibraryRepository(
                     dateModifiedSeconds = cursor.longValue(MediaStore.Audio.Media.DATE_MODIFIED),
                     sizeBytes = cursor.longValue(MediaStore.Audio.Media.SIZE),
                     mimeType = cursor.stringValue(MediaStore.Audio.Media.MIME_TYPE),
-                    folderPath = relativePath
+                    folderPath = folderPath
                 )
             }
         }
 
         if (found.isNotEmpty()) trackDao.upsertAll(found)
-        context.scanPreferences.edit { prefs ->
-            prefs[LAST_SCAN_KEY] = System.currentTimeMillis() / 1000L
+        context.scanPreferences.edit { preferences ->
+            preferences[LAST_SCAN_KEY] = System.currentTimeMillis() / 1000L
         }
         found.size
     }
@@ -121,7 +123,10 @@ class MediaLibraryRepository(
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
-        check(ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+        check(
+            ContextCompat.checkSelfPermission(context, permission) ==
+                PackageManager.PERMISSION_GRANTED
+        ) {
             "Permissão para acessar arquivos de áudio não concedida."
         }
     }
