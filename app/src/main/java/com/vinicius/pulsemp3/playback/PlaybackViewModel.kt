@@ -16,6 +16,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.vinicius.pulsemp3.data.MediaLibraryRepository
+import com.vinicius.pulsemp3.data.SearchNormalizer
 import com.vinicius.pulsemp3.data.PlaylistDao
 import com.vinicius.pulsemp3.data.PlaylistEntity
 import com.vinicius.pulsemp3.data.PlaylistTrackCrossRef
