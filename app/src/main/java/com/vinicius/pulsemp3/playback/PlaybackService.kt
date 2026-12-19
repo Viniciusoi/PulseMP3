@@ -22,7 +22,6 @@ class PlaybackService : MediaSessionService() {
         val exoPlayer = ExoPlayer.Builder(this).build()
         player = exoPlayer
         activeService = this
-        equalizer = runCatching { Equalizer(0, exoPlayer.audioSessionId) }.getOrNull()
         exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL)
         exoPlayer.setAudioAttributes(AudioAttributes.DEFAULT, true)
         exoPlayer.setHandleAudioBecomingNoisy(true)
@@ -60,7 +59,12 @@ class PlaybackService : MediaSessionService() {
         private var activeService: PlaybackService? = null
 
         fun setEqualizerEnabled(enabled: Boolean): Boolean {
-            val effect = activeService?.equalizer ?: return false
+            val service = activeService ?: return false
+            val effect = service.equalizer ?: runCatching {
+                Equalizer(0, service.player?.audioSessionId ?: return false).also {
+                    service.equalizer = it
+                }
+            }.getOrNull() ?: return false
             return runCatching {
                 effect.enabled = enabled
                 true
