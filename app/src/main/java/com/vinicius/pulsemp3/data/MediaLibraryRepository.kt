@@ -56,6 +56,7 @@ class MediaLibraryRepository(
             projection += MediaStore.MediaColumns.DATA
         }
 
+        val favoriteIds = trackDao.getFavoriteIds().toSet()
         val found = mutableListOf<TrackEntity>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         context.contentResolver.query(
@@ -91,7 +92,8 @@ class MediaLibraryRepository(
                     dateModifiedSeconds = cursor.longValue(MediaStore.Audio.Media.DATE_MODIFIED),
                     sizeBytes = cursor.longValue(MediaStore.Audio.Media.SIZE),
                     mimeType = cursor.stringValue(MediaStore.Audio.Media.MIME_TYPE),
-                    folderPath = folderPath
+                    folderPath = folderPath,
+                    isFavorite = id in favoriteIds
                 )
             }
         }
