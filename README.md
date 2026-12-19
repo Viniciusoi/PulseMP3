@@ -2,41 +2,44 @@
 
 Player de música offline para Android, desenvolvido em Kotlin com Jetpack Compose e Material 3.
 
-> **Estado:** biblioteca local conectada ao Room/MediaStore e primeira integração de reprodução com Media3 implementada. A interface permite solicitar permissão de áudio, listar faixas e controlar uma fila básica. Notificação de mídia e controles de lockscreen são fornecidos pela MediaSessionService do Media3; a tela também apresenta seekbar com posição e duração.
+O PulseMP3 lê os arquivos de áudio locais do aparelho, organiza a biblioteca e reproduz as faixas com ExoPlayer e MediaSession.
+
+## Recursos implementados
+
+- Biblioteca local com Room e leitura do MediaStore.
+- Sincronização manual e periódica com WorkManager, incluindo remoção de faixas que não existem mais.
+- Navegação por músicas, artistas, álbuns e pastas.
+- Busca em tempo real sem diferenciar acentos ou maiúsculas/minúsculas.
+- Capas de álbum na biblioteca e nos metadados da sessão de mídia.
+- Favoritos persistidos no banco local.
+- Criação, exclusão e edição de playlists.
+- ExoPlayer em MediaSessionService para reprodução em segundo plano.
+- Fila de reprodução, anterior/próxima, shuffle e repetição (desligado/todas/uma).
+- Notificação de mídia e integração com os controles do Android/tela de bloqueio.
+- Seekbar com posição e duração, com retomada da última faixa e posição.
+- Foco de áudio, pausa ao desconectar fones e wake lock local durante reprodução.
+- Timer de desligamento de 30 minutos, com cancelamento.
+- Tema automático claro/escuro e cores dinâmicas em Android 12+.
+
+**Ainda pendente:** equalizador gráfico próprio e testes de reprodução em aparelhos físicos/emuladores. O equalizador não é apresentado como funcional nesta versão.
 
 ## Tecnologias
-- Kotlin, Jetpack Compose e Material 3
-- AndroidX Media3 (ExoPlayer e MediaSession)
-- Room, DataStore e WorkManager
-- MVVM; Hilt previsto para injeção de dependências
-- Coil para carregamento de capas
 
-## Funcionalidades
-- [x] Persistência local de faixas com Room
-- [x] Leitura de arquivos de áudio via MediaStore
-- [x] Atualização incremental baseada na data de modificação
-- [x] Armazenamento do marcador da última varredura com DataStore
-- [x] Worker de sincronização da biblioteca
-- [x] Serviço de reprodução em segundo plano com MediaSessionService
-- [x] ExoPlayer com fila de músicas e metadados
-- [x] Controles básicos de reproduzir, pausar, anterior e próxima
-- [x] Solicitação de permissão de leitura de áudio em tempo de execução
-- [ ] Interface da biblioteca com músicas, álbuns, artistas e pastas
-- [ ] Playlists e favoritos
-- [ ] Busca sem acentos e sem distinção entre maiúsculas/minúsculas
-- [x] Reprodução em segundo plano, fila e controles básicos de mídia
-- [x] Notificação de mídia e controles de tela de bloqueio via MediaSessionService
-- [x] Seekbar com posição atual, duração e busca por toque
-- [ ] Equalizador e timer de desligamento
-- [ ] Temas claro, escuro e automático
+- Kotlin 2.0.21 e Jetpack Compose / Material 3
+- AndroidX Media3 (ExoPlayer e MediaSession)
+- Room com KAPT, DataStore e WorkManager
+- MVVM com ViewModel e StateFlow
+- Coil para capas de álbum
 
 ## Requisitos
+
 - Android 8.0 (API 26) ou superior
 - JDK 17
 - Gradle 8.11.1
 - Android SDK 35
 
 ## Como compilar
+
 Com o Android SDK instalado e o Gradle 8.11.1 disponível:
 
 ```bash
@@ -45,16 +48,19 @@ gradle assembleDebug
 
 O APK será gerado em `app/build/outputs/apk/debug/app-debug.apk`.
 
-O GitHub Actions executa a compilação em pushes e pull requests e publica o APK como artefato. Tags no padrão `v*` geram um GitHub Release com o APK anexado.
+O GitHub Actions compila o projeto em pushes e pull requests e publica o APK como artefato. Builds antigos da mesma branch são cancelados automaticamente para priorizar o commit mais recente. Tags no padrão `v*` geram um GitHub Release com o APK anexado.
 
-## Como instalar o APK
-1. Baixe `app-debug.apk` nos artefatos da execução do workflow ou na seção Releases.
+## Instalação
+
+1. Baixe `app-debug.apk` nos artefatos da execução do GitHub Actions.
 2. Transfira o arquivo para o Android.
 3. Autorize a instalação pelo navegador ou gerenciador de arquivos, se solicitado.
-4. Abra o APK e conclua a instalação.
+4. Abra o PulseMP3 e permita o acesso aos arquivos de áudio.
 
 ## Desenvolvimento
-O trabalho ocorre na branch `dev`, com commits no padrão Conventional Commits. Consulte as [Issues](../../issues) para acompanhar os módulos pendentes.
+
+O trabalho é organizado na branch `dev`, com commits no padrão Conventional Commits. Consulte as [Issues](../../issues) e o [Pull Request](../../pull/1) para acompanhar o histórico.
 
 ## Licença
+
 Distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
