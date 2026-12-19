@@ -3,7 +3,6 @@ package com.vinicius.pulsemp3.playback
 import android.app.Application
 import android.content.Context
 import android.content.ComponentName
-import android.media.audiofx.Equalizer
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -95,13 +94,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     val shuffleEnabled = _shuffleEnabled.asStateFlow()
     private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
     val repeatMode = _repeatMode.asStateFlow()
-    private val _equalizerEnabled = MutableStateFlow(false)
-    val equalizerEnabled = _equalizerEnabled.asStateFlow()
     private val _sleepTimerActive = MutableStateFlow(false)
     val sleepTimerActive = _sleepTimerActive.asStateFlow()
 
     private var controller: MediaController? = null
-    private var equalizer: Equalizer? = null
     private var sleepJob: Job? = null
     private val controllerFuture = MediaController.Builder(
         application,
@@ -282,16 +278,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun toggleEqualizer() {
-        val player = controller ?: return
-        runCatching {
-            if (equalizer == null) equalizer = Equalizer(0, player.audioSessionId)
-            val effect = equalizer ?: return
-            effect.enabled = !effect.enabled
-            _equalizerEnabled.value = effect.enabled
-        }.onFailure { _scanMessage.value = "Equalizador indisponível neste dispositivo." }
-    }
-
     fun startSleepTimer(minutes: Int) {
         sleepJob?.cancel()
         _sleepTimerActive.value = true
@@ -345,7 +331,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     override fun onCleared() {
         controller?.removeListener(playerListener)
         MediaController.releaseFuture(controllerFuture)
-        runCatching { equalizer?.release() }
         sleepJob?.cancel()
         controller = null
         super.onCleared()
