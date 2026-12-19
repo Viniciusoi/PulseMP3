@@ -29,8 +29,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - name: Compilar APK debug
-        run: gradle assembleDebug --no-daemon
+      - name: Executar testes e compilar APK debug
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
       - name: Enviar APK como artefato
         uses: actions/upload-artifact@v4
         with:
