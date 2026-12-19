@@ -147,6 +147,7 @@ private fun PulseMp3App(
     val currentTrack = allTracks.firstOrNull { it.title == currentTitle && it.artist == currentArtist }
     val currentAlbumId = currentTrack?.albumId ?: 0L
     val currentIsFavorite = currentTrack?.isFavorite == true
+    val currentTrackId = currentTrack?.mediaStoreId
     val scanMessage by viewModel.scanMessage.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
@@ -317,7 +318,7 @@ private fun PulseMp3App(
                             } else {
                                 Column(modifier = Modifier.weight(1f)) {
                                     TextButton(onClick = { viewModel.clearSelectedGroup() }) { Text("← Voltar") }
-                                    LibraryTrackList(tracks, playlists, Modifier.weight(1f), viewModel::playTrack,
+                                    LibraryTrackList(tracks, playlists, Modifier.weight(1f), currentTrackId, viewModel::playTrack,
                                         viewModel::toggleFavorite) { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
                                 }
                             }
@@ -331,6 +332,7 @@ private fun PulseMp3App(
                                     tracks = tracks,
                                     playlists = playlists,
                                     modifier = Modifier.weight(1f),
+                                    currentTrackId = currentTrackId,
                                     onPlay = viewModel::playTrack,
                                     onFavorite = viewModel::toggleFavorite,
                                     onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
@@ -514,6 +516,7 @@ private fun LibraryTrackList(
     tracks: List<TrackEntity>,
     playlists: List<PlaylistEntity>,
     modifier: Modifier = Modifier,
+    currentTrackId: Long? = null,
     onPlay: (Int) -> Unit,
     onFavorite: (TrackEntity) -> Unit,
     onAddToPlaylist: (PlaylistEntity, TrackEntity) -> Unit
@@ -525,6 +528,7 @@ private fun LibraryTrackList(
         itemsIndexed(tracks, key = { _, track -> track.mediaStoreId }) { index, track ->
             TrackRow(
                 track = track,
+                isCurrent = track.mediaStoreId == currentTrackId,
                 playlists = playlists,
                 onPlay = { onPlay(index) },
                 onFavorite = { onFavorite(track) },
@@ -537,13 +541,15 @@ private fun LibraryTrackList(
 @Composable
 private fun TrackRow(
     track: TrackEntity,
+    isCurrent: Boolean,
     playlists: List<PlaylistEntity>,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
     onAddToPlaylist: (PlaylistEntity) -> Unit
 ) {
     var expanded by remember(track.mediaStoreId) { mutableStateOf(false) }
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent)) {
       Row(
         modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -569,7 +575,7 @@ private fun TrackRow(
         }
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                color = if (track.isFavorite) Color(0xFF9D8CFF) else Color(0xFFF4F3FA))
+                color = if (isCurrent) Color(0xFF9D8CFF) else Color(0xFFF4F3FA))
             Text(
                 "${track.artist} • ${track.album}",
                 style = MaterialTheme.typography.bodySmall,
