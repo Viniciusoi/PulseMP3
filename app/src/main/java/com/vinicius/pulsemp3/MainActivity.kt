@@ -404,7 +404,7 @@ private fun ArtworkPlaceholder(
 
 @Composable
 private fun MiniPlayer(
-    title: String, artist: String, albumId: Long, isFavorite: Boolean, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     onOpen: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit
 ) {
     Card(
@@ -445,7 +445,7 @@ private fun MiniPlayer(
 
 @Composable
 private fun FullNowPlayingScreen(
-    title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    title: String, artist: String, albumId: Long, isFavorite: Boolean, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     shuffleEnabled: Boolean, repeatMode: Int,
     onBack: () -> Unit, onSeek: (Long) -> Unit, onPrevious: () -> Unit, onToggle: () -> Unit,
     onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit, onEqualizer: () -> Unit,
