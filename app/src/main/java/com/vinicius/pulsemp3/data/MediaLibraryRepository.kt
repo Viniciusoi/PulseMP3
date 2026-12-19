@@ -27,8 +27,18 @@ class MediaLibraryRepository(
 ) {
     val tracks: Flow<List<TrackEntity>> = trackDao.observeAll()
 
-    fun searchTracks(query: String): Flow<List<TrackEntity>> =
-        trackDao.search(query.trim())
+    fun searchTracks(query: String): Flow<List<TrackEntity>> = tracks.map { allTracks ->
+        val normalizedQuery = normalizeSearchText(query)
+        if (normalizedQuery.isBlank()) allTracks else allTracks.filter { track ->
+            listOf(track.title, track.artist, track.album, track.folderPath)
+                .any { normalizeSearchText(it).contains(normalizedQuery) }
+        }
+    }
+
+    private fun normalizeSearchText(value: String): String =
+        java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+            .lowercase()
 
     fun lastScanTime(): Flow<Long> =
         context.scanPreferences.data.map { preferences ->
