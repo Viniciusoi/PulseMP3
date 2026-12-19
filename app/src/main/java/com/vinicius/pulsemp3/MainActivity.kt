@@ -46,6 +46,7 @@ import androidx.core.content.ContextCompat
 import com.vinicius.pulsemp3.data.PlaylistEntity
 import com.vinicius.pulsemp3.data.TrackEntity
 import com.vinicius.pulsemp3.playback.PlaybackViewModel
+import com.vinicius.pulsemp3.ui.theme.PulseTheme
 import androidx.compose.foundation.layout.heightIn
 
 class MainActivity : ComponentActivity() {
@@ -105,7 +106,7 @@ private fun PulseMp3App(
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
 
-    MaterialTheme {
+    PulseTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
