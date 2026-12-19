@@ -196,25 +196,25 @@ private fun PulseMp3App(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Biblioteca", style = MaterialTheme.typography.headlineMedium,
-                            color = Color(0xFFF4F0FF), fontWeight = FontWeight.Medium)
-                        TextButton(onClick = onScanRequested) { Text("↻", color = Color(0xFFB49AFF)) }
+                        Text(
+                            when (activeTab) {
+                                "Favoritas" -> "Favoritas"
+                                "Álbuns" -> "Álbuns"
+                                "Artistas" -> "Artistas"
+                                "Pastas" -> "Pastas"
+                                "Playlists" -> "Playlists"
+                                else -> "Músicas"
+                            },
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = Color(0xFFF4F3FA),
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = onScanRequested) {
+                            Text("↻", color = Color(0xFF9D8CFF), style = MaterialTheme.typography.titleLarge)
+                        }
                     }
-                    Text(
-                        when (activeTab) {
-                            "Favoritas" -> "Favoritas"
-                            "Álbuns" -> "Álbuns"
-                            "Artistas" -> "Artistas"
-                            "Pastas" -> "Pastas"
-                            "Playlists" -> "Playlists"
-                            else -> "Músicas"
-                        },
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color(0xFFF7F4FF),
-                        fontWeight = FontWeight.Bold
-                    )
                     Text("${allTracks.size} músicas no aparelho", color = Color(0xFFA9A7BD),
-                        style = MaterialTheme.typography.bodyLarge)
+                        style = MaterialTheme.typography.bodySmall)
 
                     if (activeTab != "Playlists") {
                         OutlinedTextField(
