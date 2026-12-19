@@ -1,5 +1,6 @@
 package com.vinicius.pulsemp3.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -19,5 +20,6 @@ data class TrackEntity(
     val dateModifiedSeconds: Long,
     val sizeBytes: Long,
     val mimeType: String,
-    val folderPath: String
+    val folderPath: String,
+    @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false
 )
