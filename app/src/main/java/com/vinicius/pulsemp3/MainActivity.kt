@@ -124,6 +124,7 @@ private fun PulseMp3App(
     val durationMs by viewModel.durationMs.collectAsState()
     val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
     val repeatMode by viewModel.repeatMode.collectAsState()
+    val equalizerEnabled by viewModel.equalizerEnabled.collectAsState()
     val sleepTimerActive by viewModel.sleepTimerActive.collectAsState()
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
@@ -319,6 +320,7 @@ private fun PulseMp3App(
                     durationMs = durationMs,
                     shuffleEnabled = shuffleEnabled,
                     repeatMode = repeatMode,
+                    equalizerEnabled = equalizerEnabled,
                     sleepTimerActive = sleepTimerActive,
                     onSeek = viewModel::seekTo,
                     onPrevious = viewModel::skipToPrevious,
@@ -326,6 +328,7 @@ private fun PulseMp3App(
                     onNext = viewModel::skipToNext,
                     onShuffle = viewModel::toggleShuffle,
                     onRepeat = viewModel::cycleRepeatMode,
+                    onEqualizer = viewModel::toggleEqualizer,
                     onTimer = { viewModel.startSleepTimer(30) },
                     onCancelTimer = viewModel::cancelSleepTimer
                 )
@@ -464,6 +467,7 @@ private fun PlayerPanel(
     durationMs: Long,
     shuffleEnabled: Boolean,
     repeatMode: Int,
+    equalizerEnabled: Boolean,
     sleepTimerActive: Boolean,
     onSeek: (Long) -> Unit,
     onPrevious: () -> Unit,
@@ -471,6 +475,7 @@ private fun PlayerPanel(
     onNext: () -> Unit,
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
+    onEqualizer: () -> Unit,
     onTimer: () -> Unit,
     onCancelTimer: () -> Unit
 ) {
@@ -510,7 +515,7 @@ private fun PlayerPanel(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Equalizador: suporte avançado em desenvolvimento", style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = onEqualizer) { Text(if (equalizerEnabled) "EQ ligado" else "Equalizador") }
                 TextButton(onClick = if (sleepTimerActive) onCancelTimer else onTimer) {
                     Text(if (sleepTimerActive) "Cancelar timer" else "Timer 30 min")
                 }
