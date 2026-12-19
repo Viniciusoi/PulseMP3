@@ -10,6 +10,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -144,215 +148,12 @@ private fun PulseMp3App(
     val sleepTimerActive by viewModel.sleepTimerActive.collectAsState()
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
+    var showFullPlayer by remember { mutableStateOf(false) }
 
     PulseTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("PulseMP3", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text("SUA BIBLIOTECA OFFLINE", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    }
-                    TextButton(onClick = onScanRequested) { Text("↻ Atualizar") }
-                }
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("Músicas", "Artistas", "Álbuns", "Pastas", "Favoritas", "Playlists")) { tab ->
-                        FilterChip(
-                            selected = activeTab == tab,
-                            onClick = { viewModel.selectTab(tab) },
-                            label = { Text(tab) }
-                        )
-                    }
-                }
-
-                if (activeTab != "Playlists") {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = viewModel::setSearchQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Buscar música, artista ou álbum") }
-                    )
-                } else if (selectedPlaylistId == null) {
-                    Button(onClick = { showCreatePlaylist = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("＋ Criar playlist")
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        when (activeTab) {
-                            "Músicas" -> "Sua coleção"
-                            "Favoritas" -> "Suas favoritas"
-                            "Artistas" -> "Artistas"
-                            "Álbuns" -> "Álbuns"
-                            "Pastas" -> "Pastas"
-                            else -> "Playlists"
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("${allTracks.size} faixas", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (scanMessage.isNotBlank()) {
-                    Text(scanMessage, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-
-                when (activeTab) {
-                    "Playlists" -> {
-                        if (selectedPlaylistId == null) {
-                            if (playlists.isEmpty()) {
-                                Text("Você ainda não criou playlists.")
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    items(playlists, key = { it.id }) { playlist ->
-                                        Card(modifier = Modifier.fillMaxWidth().clickable {
-                                            viewModel.selectPlaylist(playlist.id)
-                                        }) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(playlist.name, fontWeight = FontWeight.SemiBold)
-                                                    Text("Abrir playlist", style = MaterialTheme.typography.bodySmall)
-                                                }
-                                                TextButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
-                                                    Text("Excluir")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            val selected = playlists.firstOrNull { it.id == selectedPlaylistId }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TextButton(onClick = { viewModel.clearSelectedPlaylist() }) { Text("← Voltar") }
-                                Text(selected?.name ?: "Playlist", fontWeight = FontWeight.Bold)
-                            }
-                            Text("Faixas na playlist", style = MaterialTheme.typography.titleSmall)
-                            LazyColumn(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                itemsIndexed(playlistTracks, key = { _, track -> track.mediaStoreId }) { index, track ->
-                                    PlaylistTrackRow(
-                                        track = track,
-                                        onPlay = { viewModel.playPlaylistTrack(index) },
-                                        onRemove = { viewModel.removeTrackFromPlaylist(selectedPlaylistId ?: 0L, track) }
-                                    )
-                                }
-                                item {
-                                    Divider()
-                                    Text("Adicionar da biblioteca", style = MaterialTheme.typography.titleSmall,
-                                        modifier = Modifier.padding(vertical = 8.dp))
-                                }
-                                items(allTracks.filter { candidate ->
-                                    playlistTracks.none { it.mediaStoreId == candidate.mediaStoreId }
-                                }, key = { it.mediaStoreId }) { track ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(track.title, maxLines = 1)
-                                            Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                                        }
-                                        TextButton(onClick = {
-                                            viewModel.addTrackToPlaylist(selectedPlaylistId ?: 0L, track)
-                                        }) { Text("＋ Adicionar") }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    "Artistas", "Álbuns", "Pastas" -> {
-                        if (selectedGroup == null) {
-                            if (groupedItems.isEmpty()) {
-                                Text("Nenhum item encontrado nesta categoria.")
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    items(groupedItems, key = { it }) { group ->
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth().clickable {
-                                                viewModel.selectGroup(group)
-                                            }
-                                        ) {
-                                            Text(
-                                                group,
-                                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { viewModel.clearSelectedGroup() }) { Text("← Voltar") }
-                                Text(selectedGroup ?: "", fontWeight = FontWeight.Bold, maxLines = 1)
-                            }
-                            if (tracks.isEmpty()) Text("Nenhuma faixa nesta categoria.")
-                            else LibraryTrackList(
-                                tracks = tracks,
-                                playlists = playlists,
-                                modifier = Modifier.weight(1f),
-                                onPlay = viewModel::playTrack,
-                                onFavorite = viewModel::toggleFavorite,
-                                onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
-                            )
-                        }
-                    }
-                    else -> {
-                        if (tracks.isEmpty()) {
-                            Text(
-                                if (allTracks.isEmpty()) "Toque em Atualizar e permita o acesso aos áudios para carregar sua biblioteca."
-                                else "Nenhuma faixa encontrada."
-                            )
-                        } else {
-                            LibraryTrackList(
-                                tracks = tracks,
-                                playlists = playlists,
-                                modifier = Modifier.weight(1f),
-                                onPlay = viewModel::playTrack,
-                                onFavorite = viewModel::toggleFavorite,
-                                onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
-                            )
-                        }
-                    }
-                }
-
-                PlayerPanel(
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF100E19)) {
+            if (showFullPlayer) {
+                FullNowPlayingScreen(
                     title = currentTitle,
                     artist = currentArtist,
                     isPlaying = isPlaying,
@@ -360,8 +161,7 @@ private fun PulseMp3App(
                     durationMs = durationMs,
                     shuffleEnabled = shuffleEnabled,
                     repeatMode = repeatMode,
-                    equalizerEnabled = equalizerEnabled,
-                    sleepTimerActive = sleepTimerActive,
+                    onBack = { showFullPlayer = false },
                     onSeek = viewModel::seekTo,
                     onPrevious = viewModel::skipToPrevious,
                     onToggle = viewModel::togglePlayback,
@@ -369,9 +169,178 @@ private fun PulseMp3App(
                     onShuffle = viewModel::toggleShuffle,
                     onRepeat = viewModel::cycleRepeatMode,
                     onEqualizer = viewModel::toggleEqualizer,
-                    onTimer = { viewModel.startSleepTimer(30) },
-                    onCancelTimer = viewModel::cancelSleepTimer
+                    onTimer = { viewModel.startSleepTimer(30) }
                 )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Biblioteca", style = MaterialTheme.typography.headlineMedium,
+                            color = Color(0xFFF4F0FF), fontWeight = FontWeight.Medium)
+                        TextButton(onClick = onScanRequested) { Text("↻", color = Color(0xFFB49AFF)) }
+                    }
+                    Text(
+                        when (activeTab) {
+                            "Favoritas" -> "Favoritas"
+                            "Álbuns" -> "Álbuns"
+                            "Artistas" -> "Artistas"
+                            "Pastas" -> "Pastas"
+                            "Playlists" -> "Playlists"
+                            else -> "Músicas"
+                        },
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color(0xFFF7F4FF),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("${allTracks.size} músicas no aparelho", color = Color(0xFFA9A4B8),
+                        style = MaterialTheme.typography.bodyLarge)
+
+                    if (activeTab != "Playlists") {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = viewModel::setSearchQuery,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = { Text("⌕  Buscar músicas, artistas, álbuns") },
+                            shape = RoundedCornerShape(30.dp),
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFF211E2D),
+                                unfocusedContainerColor = Color(0xFF211E2D),
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedPlaceholderColor = Color(0xFFAAA4BB),
+                                unfocusedPlaceholderColor = Color(0xFFAAA4BB)
+                            )
+                        )
+                    } else if (selectedPlaylistId == null) {
+                        Button(onClick = { showCreatePlaylist = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("＋ Criar playlist")
+                        }
+                    }
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        items(listOf("Músicas", "Álbuns", "Artistas", "Pastas", "Favoritas", "Playlists")) { tab ->
+                            val selected = activeTab == tab
+                            Surface(
+                                modifier = Modifier.clickable { viewModel.selectTab(tab) },
+                                shape = RoundedCornerShape(28.dp),
+                                color = if (selected) Color(0xFFA58AFF) else Color(0xFF211E2D)
+                            ) {
+                                Text(tab, modifier = Modifier.padding(horizontal = 17.dp, vertical = 11.dp),
+                                    color = if (selected) Color(0xFF171321) else Color(0xFFE7E1F2),
+                                    fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
+                    if (scanMessage.isNotBlank()) {
+                        Text(scanMessage, style = MaterialTheme.typography.labelSmall, color = Color(0xFFAAA4BB))
+                    }
+
+                    when (activeTab) {
+                        "Playlists" -> {
+                            if (selectedPlaylistId == null) {
+                                if (playlists.isEmpty()) {
+                                    Text("Você ainda não criou playlists.", color = Color.White)
+                                } else {
+                                    LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(playlists, key = { it.id }) { playlist ->
+                                            Card(modifier = Modifier.fillMaxWidth().clickable { viewModel.selectPlaylist(playlist.id) }) {
+                                                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text(playlist.name, color = Color.White, modifier = Modifier.weight(1f))
+                                                    TextButton(onClick = { viewModel.deletePlaylist(playlist.id) }) { Text("Excluir") }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { viewModel.clearSelectedPlaylist() }) { Text("← Voltar") }
+                                        Text(playlists.firstOrNull { it.id == selectedPlaylistId }?.name ?: "Playlist",
+                                            color = Color.White, fontWeight = FontWeight.Bold)
+                                    }
+                                    LazyColumn(modifier = Modifier.weight(1f)) {
+                                        itemsIndexed(playlistTracks, key = { _, track -> track.mediaStoreId }) { index, track ->
+                                            PlaylistTrackRow(track, { viewModel.playPlaylistTrack(index) },
+                                                { viewModel.removeTrackFromPlaylist(selectedPlaylistId ?: 0L, track) })
+                                        }
+                                        item { Text("Adicionar da biblioteca", color = Color.White, modifier = Modifier.padding(12.dp)) }
+                                        items(allTracks.filter { candidate -> playlistTracks.none { it.mediaStoreId == candidate.mediaStoreId } },
+                                            key = { it.mediaStoreId }) { track ->
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(track.title, color = Color.White, modifier = Modifier.weight(1f))
+                                                TextButton(onClick = { viewModel.addTrackToPlaylist(selectedPlaylistId ?: 0L, track) }) {
+                                                    Text("＋")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        "Artistas", "Álbuns", "Pastas" -> {
+                            if (selectedGroup == null) {
+                                if (groupedItems.isEmpty()) {
+                                    Text("Nenhum item encontrado.", color = Color.White)
+                                } else {
+                                    LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(groupedItems, key = { it }) { group ->
+                                            Card(modifier = Modifier.fillMaxWidth().clickable { viewModel.selectGroup(group) }) {
+                                                Text(group, modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                                    color = Color.White, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    TextButton(onClick = { viewModel.clearSelectedGroup() }) { Text("← Voltar") }
+                                    LibraryTrackList(tracks, playlists, Modifier.weight(1f), viewModel::playTrack,
+                                        viewModel::toggleFavorite) { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
+                                }
+                            }
+                        }
+                        else -> {
+                            if (tracks.isEmpty()) {
+                                Text(if (allTracks.isEmpty()) "Toque em atualizar e permita o acesso aos áudios."
+                                    else "Nenhuma faixa encontrada.", color = Color(0xFFA9A4B8))
+                            } else {
+                                LibraryTrackList(
+                                    tracks = tracks,
+                                    playlists = playlists,
+                                    modifier = Modifier.weight(1f),
+                                    onPlay = viewModel::playTrack,
+                                    onFavorite = viewModel::toggleFavorite,
+                                    onAddToPlaylist = { playlist, track -> viewModel.addTrackToPlaylist(playlist.id, track) }
+                                )
+                            }
+                        }
+                    }
+
+                    if (activeTab == "Playlists" || activeTab == "Artistas" || activeTab == "Álbuns" || activeTab == "Pastas") {
+                        Spacer(modifier = Modifier.weight(0.01f))
+                    }
+                    MiniPlayer(
+                        title = currentTitle,
+                        artist = currentArtist,
+                        isPlaying = isPlaying,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        onOpen = { showFullPlayer = true },
+                        onToggle = viewModel::togglePlayback,
+                        onNext = viewModel::skipToNext
+                    )
+                }
             }
         }
     }
@@ -381,12 +350,8 @@ private fun PulseMp3App(
             onDismissRequest = { showCreatePlaylist = false },
             title = { Text("Nova playlist") },
             text = {
-                OutlinedTextField(
-                    value = playlistName,
-                    onValueChange = { playlistName = it },
-                    singleLine = true,
-                    label = { Text("Nome da playlist") }
-                )
+                OutlinedTextField(value = playlistName, onValueChange = { playlistName = it },
+                    singleLine = true, label = { Text("Nome da playlist") })
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -395,10 +360,120 @@ private fun PulseMp3App(
                     showCreatePlaylist = false
                 }) { Text("Criar") }
             },
-            dismissButton = {
-                TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancelar") }
-            }
+            dismissButton = { TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancelar") } }
         )
+    }
+}
+
+@Composable
+private fun MiniPlayer(
+    title: String, artist: String, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    onOpen: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        shape = RoundedCornerShape(28.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF242137))
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(modifier = Modifier.size(54.dp), shape = RoundedCornerShape(13.dp),
+                    color = Color(0xFF7960D7)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("♫", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                    }
+                }
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(title.ifBlank { "PulseMP3" }, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(artist.ifBlank { "Escolha uma música" }, color = Color(0xFFB9B3C8),
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                }
+                TextButton(onClick = onToggle) { Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFFB49AFF),
+                    style = MaterialTheme.typography.headlineMedium) }
+                TextButton(onClick = onNext) { Text("▶|", color = Color.White) }
+            }
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 3.dp),
+                color = Color(0xFFA58AFF),
+                trackColor = Color(0xFF39334E)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullNowPlayingScreen(
+    title: String, artist: String, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    shuffleEnabled: Boolean, repeatMode: Int,
+    onBack: () -> Unit, onSeek: (Long) -> Unit, onPrevious: () -> Unit, onToggle: () -> Unit,
+    onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit, onEqualizer: () -> Unit,
+    onTimer: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("⌄", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
+            Text("Tocando agora", color = Color(0xFFD7D1E2), fontWeight = FontWeight.SemiBold)
+            Text("⋮", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 22.dp),
+            shape = RoundedCornerShape(30.dp),
+            color = Color(0xFF6650C5)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.linearGradient(listOf(Color(0xFFB39AFF), Color(0xFF6650C5), Color(0xFF32216D)))
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("♫", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.displayLarge)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title.ifBlank { "Nenhuma música" }, color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(artist, color = Color(0xFFB9B3C8), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+            Text("♥", color = Color(0xFFB49AFF), style = MaterialTheme.typography.headlineMedium)
+        }
+        Slider(
+            value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
+            onValueChange = { onSeek(it.toLong()) },
+            valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
+            enabled = durationMs > 0L,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Color.White, activeTrackColor = Color(0xFFA58AFF),
+                inactiveTrackColor = Color(0xFF39334E)
+            )
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatTime(positionMs), color = Color(0xFFAAA4BB))
+            Text(formatTime(durationMs), color = Color(0xFFAAA4BB))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onShuffle) { Text(if (shuffleEnabled) "🔀" else "⇄", color = Color(0xFFB49AFF)) }
+            TextButton(onClick = onPrevious) { Text("|◀", color = Color.White, style = MaterialTheme.typography.headlineSmall) }
+            Button(onClick = onToggle, shape = RoundedCornerShape(50), modifier = Modifier.size(76.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFA58AFF))) {
+                Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFF171321), style = MaterialTheme.typography.headlineMedium)
+            }
+            TextButton(onClick = onNext) { Text("▶|", color = Color.White, style = MaterialTheme.typography.headlineSmall) }
+            TextButton(onClick = onRepeat) { Text(if (repeatMode == 1) "↻¹" else "↻", color = Color(0xFFB49AFF)) }
+        }
+        Divider(color = Color(0xFF302B3C))
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onEqualizer) { Text("♬", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
+            TextButton(onClick = onTimer) { Text("◷", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
+            TextButton(onClick = onBack) { Text("☷", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
+        }
     }
 }
 
