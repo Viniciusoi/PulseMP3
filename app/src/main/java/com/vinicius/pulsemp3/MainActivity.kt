@@ -5,6 +5,13 @@ import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -86,9 +93,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            PulseMp3App(
+            PulseMp3WebApp(
                 viewModel = playbackViewModel,
-                onScanRequested = ::requestAudioPermission
+                onScanRequested = ::requestAudioPermission,
+                onOpenPlayer = { },
+                onBack = { }
             )
         }
     }
@@ -714,4 +723,95 @@ private fun PlayerPanel(
 private fun formatTime(timeMs: Long): String {
     val totalSeconds = timeMs.coerceAtLeast(0L) / 1000L
     return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
+}
+
+
+@Composable
+private fun PulseMp3WebApp(
+    viewModel: PlaybackViewModel,
+    onScanRequested: () -> Unit,
+    onOpenPlayer: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val allTracks by viewModel.tracks.collectAsState()
+    val tracks by viewModel.visibleTracks.collectAsState()
+    val tab by viewModel.activeTab.collectAsState()
+    val title by viewModel.currentTitle.collectAsState()
+    val artist by viewModel.currentArtist.collectAsState()
+    val playing by viewModel.isPlaying.collectAsState()
+    val position by viewModel.positionMs.collectAsState()
+    val duration by viewModel.durationMs.collectAsState()
+    val shuffle by viewModel.shuffleEnabled.collectAsState()
+    val repeat by viewModel.repeatMode.collectAsState()
+    val favorites = allTracks.firstOrNull { it.title == title && it.artist == artist }?.isFavorite == true
+    val current = allTracks.firstOrNull { it.title == title && it.artist == artist }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var page by remember { mutableStateOf("library.html") }
+
+    val bridge = remember(viewModel) {
+        object {
+            @JavascriptInterface fun ready() { webView?.post { webView?.evaluateJavascript("window.updatePulse && window.updatePulse("+stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)+")", null) } }
+            @JavascriptInterface fun scan() { onScanRequested() }
+            @JavascriptInterface fun search(value: String) { viewModel.setSearchQuery(value) }
+            @JavascriptInterface fun tab(value: String) { viewModel.selectTab(value) }
+            @JavascriptInterface fun play(index: Int) { viewModel.playTrack(index) }
+            @JavascriptInterface fun toggle() { viewModel.togglePlayback() }
+            @JavascriptInterface fun next() { viewModel.skipToNext() }
+            @JavascriptInterface fun previous() { viewModel.skipToPrevious() }
+            @JavascriptInterface fun seek(value: Int) { viewModel.seekTo((duration * value.coerceIn(0,1000) / 1000).toLong()) }
+            @JavascriptInterface fun shuffle() { viewModel.toggleShuffle() }
+            @JavascriptInterface fun repeat() { viewModel.cycleRepeatMode() }
+            @JavascriptInterface fun favorite() { current?.let(viewModel::toggleFavorite) }
+            @JavascriptInterface fun equalizer() { viewModel.toggleEqualizer() }
+            @JavascriptInterface fun timer() { viewModel.startSleepTimer(30) }
+            @JavascriptInterface fun queue() { }
+            @JavascriptInterface fun openPlayer() { page="player.html"; webView?.post { webView?.loadUrl("file:///android_asset/player.html") } }
+            @JavascriptInterface fun back() { page="library.html"; webView?.post { webView?.loadUrl("file:///android_asset/library.html") } }
+        }
+    }
+    val json = stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = {
+            WebView(it).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                setBackgroundColor(android.graphics.Color.rgb(16,15,26))
+                addJavascriptInterface(bridge, "Native")
+                webViewClient = WebViewClient()
+                loadUrl("file:///android_asset/library.html")
+                webView = this
+            }
+        },
+        update = { view ->
+            webView = view
+            view.evaluateJavascript("window.updatePulse && window.updatePulse($json)", null)
+        }
+    )
+}
+
+private fun stateJson(
+    all: List<TrackEntity>, visible: List<TrackEntity>, tab: String, title: String, artist: String,
+    playing: Boolean, position: Long, duration: Long, shuffle: Boolean, repeat: Int, favorite: Boolean
+): String {
+    val root = JSONObject()
+    root.put("total", all.size)
+    root.put("tab", tab)
+    root.put("title", title)
+    root.put("artist", artist)
+    root.put("playing", playing)
+    root.put("position", position)
+    root.put("duration", duration)
+    root.put("shuffle", shuffle)
+    root.put("repeat", repeat)
+    root.put("favorite", favorite)
+    val list = JSONArray()
+    visible.forEach { track ->
+        list.put(JSONObject().put("title", track.title).put("artist", track.artist)
+            .put("album", track.album).put("duration", track.durationMs)
+            .put("id", track.mediaStoreId).put("favorite", track.isFavorite))
+    }
+    root.put("tracks", list)
+    return root.toString()
 }
