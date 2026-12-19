@@ -789,9 +789,23 @@ private fun PulseMp3WebApp(
             WebView(it).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                settings.allowContentAccess = true
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
                 setBackgroundColor(android.graphics.Color.rgb(16,15,26))
                 addJavascriptInterface(bridge, "Native")
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String) {
+                        super.onPageFinished(view, url)
+                        // Always deliver the newest player/library state after each HTML screen loads.
+                        view.evaluateJavascript(
+                            "window.updatePulse && window.updatePulse($latestJson)",
+                            null
+                        )
+                    }
+                }
                 webView = this
                 loadUrl("file:///android_asset/library.html")
             }
