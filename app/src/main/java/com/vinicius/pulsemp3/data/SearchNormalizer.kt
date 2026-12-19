@@ -1,11 +1,17 @@
 package com.vinicius.pulsemp3.data
 
+import com.vinicius.pulsemp3.RustBridge
 import java.text.Normalizer
 
 object SearchNormalizer {
     private val combiningMarks = Regex("\\p{Mn}+")
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    fun normalize(value: String): String =
+    fun normalize(value: String): String = cache.getOrPut(value) {
+        RustBridge.normalizeOrNull(value) ?: normalizeKotlin(value)
+    }
+
+    private fun normalizeKotlin(value: String): String =
         Normalizer.normalize(value, Normalizer.Form.NFD)
             .replace(combiningMarks, "")
             .lowercase()
@@ -15,12 +21,9 @@ object SearchNormalizer {
 
     fun matchesNormalized(track: TrackEntity, normalizedQuery: String): Boolean {
         if (normalizedQuery.isBlank()) return true
-        return track.title.containsNormalized(normalizedQuery) ||
-            track.artist.containsNormalized(normalizedQuery) ||
-            track.album.containsNormalized(normalizedQuery) ||
-            track.folderPath.containsNormalized(normalizedQuery)
+        return normalize(track.title).contains(normalizedQuery) ||
+            normalize(track.artist).contains(normalizedQuery) ||
+            normalize(track.album).contains(normalizedQuery) ||
+            normalize(track.folderPath).contains(normalizedQuery)
     }
-
-    private fun String.containsNormalized(query: String): Boolean =
-        normalize(this).contains(query)
 }
