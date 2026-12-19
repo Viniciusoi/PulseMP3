@@ -192,7 +192,7 @@ private fun PulseMp3App(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                TextButton(onClick = { viewModel.selectPlaylist(-1L) }) { Text("← Voltar") }
+                                TextButton(onClick = { viewModel.clearSelectedPlaylist() }) { Text("← Voltar") }
                                 Text(selected?.name ?: "Playlist", fontWeight = FontWeight.Bold)
                             }
                             Text("Faixas na playlist", style = MaterialTheme.typography.titleSmall)
@@ -204,7 +204,7 @@ private fun PulseMp3App(
                                     PlaylistTrackRow(
                                         track = track,
                                         onPlay = { viewModel.playPlaylistTrack(index) },
-                                        onRemove = { viewModel.removeTrackFromPlaylist(selectedPlaylistId, track) }
+                                        onRemove = { viewModel.removeTrackFromPlaylist(selectedPlaylistId ?: 0L, track) }
                                     )
                                 }
                                 item {
@@ -225,7 +225,7 @@ private fun PulseMp3App(
                                             Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                         }
                                         TextButton(onClick = {
-                                            viewModel.addTrackToPlaylist(selectedPlaylistId, track)
+                                            viewModel.addTrackToPlaylist(selectedPlaylistId ?: 0L, track)
                                         }) { Text("＋ Adicionar") }
                                     }
                                 }
@@ -412,8 +412,8 @@ private fun PlayerPanel(
                 TextButton(onClick = onNext) { Text("▶|") }
                 TextButton(onClick = onRepeat) {
                     Text(when (repeatMode) {
-                        1 -> "↻"
-                        2 -> "↻¹"
+                        1 -> "↻¹"
+                        2 -> "↻"
                         else -> "↻"
                     })
                 }
