@@ -91,7 +91,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
         val normalizedQuery = SearchNormalizer.normalize(query)
         if (normalizedQuery.isBlank()) grouped else grouped.filter { track ->
-            SearchNormalizer.matches(track, query)
+            SearchNormalizer.matchesNormalized(track, normalizedQuery)
         }
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
