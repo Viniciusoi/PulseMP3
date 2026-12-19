@@ -2,7 +2,7 @@
 
 Player de música offline para Android, desenvolvido em Kotlin com Jetpack Compose e Material 3.
 
-> **Estado:** início do projeto. A estrutura de compilação está preparada; os módulos funcionais serão entregues incrementalmente.
+> **Estado:** estrutura Android configurada; nesta etapa foram adicionados o banco Room, o catálogo de faixas e o leitor incremental do MediaStore. A interface de biblioteca e o fluxo de solicitação de permissões serão conectados nas próximas etapas.
 
 ## Tecnologias
 - Kotlin, Jetpack Compose e Material 3
@@ -11,9 +11,14 @@ Player de música offline para Android, desenvolvido em Kotlin com Jetpack Compo
 - MVVM; Hilt previsto para injeção de dependências
 - Coil para carregamento de capas
 
-## Funcionalidades planejadas
-- [ ] Varredura da biblioteca local via MediaStore
-- [ ] Músicas, álbuns, artistas, pastas, playlists e favoritos
+## Funcionalidades
+- [x] Persistência local de faixas com Room
+- [x] Leitura de arquivos de áudio via MediaStore
+- [x] Atualização incremental baseada na data de modificação
+- [x] Armazenamento do marcador da última varredura com DataStore
+- [x] Worker de sincronização da biblioteca
+- [ ] Interface da biblioteca com músicas, álbuns, artistas e pastas
+- [ ] Playlists e favoritos
 - [ ] Busca sem acentos e sem distinção entre maiúsculas/minúsculas
 - [ ] Reprodução em segundo plano, fila e controles de mídia
 - [ ] Notificação, tela de bloqueio e seekbar
