@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +75,8 @@ private fun PulseMp3App(
     val currentTitle by viewModel.currentTitle.collectAsState()
     val currentArtist by viewModel.currentArtist.collectAsState()
     val scanMessage by viewModel.scanMessage.collectAsState()
+    val positionMs by viewModel.positionMs.collectAsState()
+    val durationMs by viewModel.durationMs.collectAsState()
 
     MaterialTheme {
         Surface(
@@ -82,7 +85,7 @@ private fun PulseMp3App(
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("PulseMP3", style = MaterialTheme.typography.headlineLarge)
                 Text("Sua música, offline.", style = MaterialTheme.typography.bodyMedium)
@@ -108,6 +111,19 @@ private fun PulseMp3App(
                 Divider()
                 Text(currentTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(currentArtist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                Slider(
+                    value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
+                    onValueChange = { viewModel.seekTo(it.toLong()) },
+                    valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
+                    enabled = durationMs > 0L
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
+                    Text(formatTime(durationMs), style = MaterialTheme.typography.labelSmall)
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -140,4 +156,11 @@ private fun TrackRow(track: TrackEntity, onClick: () -> Unit) {
             maxLines = 1
         )
     }
+}
+
+private fun formatTime(timeMs: Long): String {
+    val totalSeconds = (timeMs.coerceAtLeast(0L) / 1000L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "%d:%02d".format(minutes, seconds)
 }
