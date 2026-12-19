@@ -2,6 +2,7 @@ package com.vinicius.pulsemp3.playback
 
 import android.app.Application
 import android.content.ComponentName
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
@@ -9,16 +10,15 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.core.content.ContextCompat
 import com.vinicius.pulsemp3.data.MediaLibraryRepository
 import com.vinicius.pulsemp3.data.PulseDatabase
 import com.vinicius.pulsemp3.data.TrackEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
@@ -90,7 +90,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     _positionMs.value = player.currentPosition.coerceAtLeast(0L)
                     updateDuration()
                 }
-                delay(500)
+                delay(250)
             }
         }
     }
@@ -117,8 +117,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         val library = tracks.value
         if (library.isEmpty() || index !in library.indices) return
 
-        val queue = library.map(::toMediaItem)
-        player.setMediaItems(queue, index, 0L)
+        player.setMediaItems(library.map(::toMediaItem), index, 0L)
         player.prepare()
         player.play()
         syncPlayerState()
@@ -137,6 +136,13 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun skipToPrevious() {
         controller?.let { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() }
+    }
+
+    fun seekTo(positionMs: Long) {
+        val player = controller ?: return
+        val duration = player.duration
+        if (duration > 0L) player.seekTo(positionMs.coerceIn(0L, duration))
+        _positionMs.value = player.currentPosition.coerceAtLeast(0L)
     }
 
     private fun toMediaItem(track: TrackEntity): MediaItem =
