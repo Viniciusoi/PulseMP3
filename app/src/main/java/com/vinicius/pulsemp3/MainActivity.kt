@@ -57,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -747,11 +748,17 @@ private fun PulseMp3WebApp(
     val favorites = allTracks.firstOrNull { it.title == title && it.artist == artist }?.isFavorite == true
     val current = allTracks.firstOrNull { it.title == title && it.artist == artist }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var page by remember { mutableStateOf("library.html") }
+    val json = stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)
+    val latestJson by rememberUpdatedState(json)
 
     val bridge = remember(viewModel) {
         object {
-            @JavascriptInterface fun ready() { webView?.post { webView?.evaluateJavascript("window.updatePulse && window.updatePulse("+stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)+")", null) } }
+            @JavascriptInterface fun ready() {
+                val activeWebView = webView ?: return
+                activeWebView.post {
+                    activeWebView.evaluateJavascript("window.updatePulse && window.updatePulse($latestJson)", null)
+                }
+            }
             @JavascriptInterface fun scan() { (context as? android.app.Activity)?.runOnUiThread { onScanRequested() } }
             @JavascriptInterface fun search(value: String) { viewModel.setSearchQuery(value) }
             @JavascriptInterface fun tab(value: String) { viewModel.selectTab(value) }
@@ -765,12 +772,17 @@ private fun PulseMp3WebApp(
             @JavascriptInterface fun favorite() { val nowTitle = viewModel.currentTitle.value; val nowArtist = viewModel.currentArtist.value; viewModel.tracks.value.firstOrNull { it.title == nowTitle && it.artist == nowArtist }?.let(viewModel::toggleFavorite) }
             @JavascriptInterface fun equalizer() { viewModel.toggleEqualizer() }
             @JavascriptInterface fun timer() { viewModel.startSleepTimer(30) }
-            @JavascriptInterface fun queue() { }
-            @JavascriptInterface fun openPlayer() { page="player.html"; webView?.post { webView?.loadUrl("file:///android_asset/player.html") } }
-            @JavascriptInterface fun back() { page="library.html"; webView?.post { webView?.loadUrl("file:///android_asset/library.html") } }
+            @JavascriptInterface fun queue() {
+                webView?.post { webView?.evaluateJavascript("window.showQueue && window.showQueue()", null) }
+            }
+            @JavascriptInterface fun openPlayer() {
+                webView?.let { active -> active.post { active.loadUrl("file:///android_asset/player.html") } }
+            }
+            @JavascriptInterface fun back() {
+                webView?.let { active -> active.post { active.loadUrl("file:///android_asset/library.html") } }
+            }
         }
     }
-    val json = stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = {
@@ -780,8 +792,8 @@ private fun PulseMp3WebApp(
                 setBackgroundColor(android.graphics.Color.rgb(16,15,26))
                 addJavascriptInterface(bridge, "Native")
                 webViewClient = WebViewClient()
-                loadUrl("file:///android_asset/library.html")
                 webView = this
+                loadUrl("file:///android_asset/library.html")
             }
         },
         update = { view ->
@@ -806,11 +818,18 @@ private fun stateJson(
     root.put("shuffle", shuffle)
     root.put("repeat", repeat)
     root.put("favorite", favorite)
+    val current = all.firstOrNull { it.title == title && it.artist == artist }
+    root.put("artwork", current?.albumId?.takeIf { it > 0L }?.let {
+        "content://media/external/audio/albumart/$it"
+    } ?: "")
     val list = JSONArray()
     visible.forEach { track ->
         list.put(JSONObject().put("title", track.title).put("artist", track.artist)
             .put("album", track.album).put("duration", track.durationMs)
-            .put("id", track.mediaStoreId).put("favorite", track.isFavorite))
+            .put("id", track.mediaStoreId).put("favorite", track.isFavorite)
+            .put("artwork", track.albumId.takeIf { it > 0L }?.let {
+                "content://media/external/audio/albumart/$it"
+            } ?: ""))
     }
     root.put("tracks", list)
     return root.toString()
