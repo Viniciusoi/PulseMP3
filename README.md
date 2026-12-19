@@ -18,10 +18,11 @@ O PulseMP3 lê os arquivos de áudio locais do aparelho, organiza a biblioteca e
 - Notificação de mídia e integração com os controles do Android/tela de bloqueio.
 - Seekbar com posição e duração, com retomada da última faixa e posição.
 - Foco de áudio, pausa ao desconectar fones e wake lock local durante reprodução.
+- Equalizador de áudio do Android com ativação/desativação quando suportado pelo aparelho.
 - Timer de desligamento de 30 minutos, com cancelamento.
 - Tema automático claro/escuro e cores dinâmicas em Android 12+.
 
-**Ainda pendente:** equalizador gráfico próprio e testes de reprodução em aparelhos físicos/emuladores. O equalizador não é apresentado como funcional nesta versão.
+**Ainda pendente:** testes de reprodução em aparelhos físicos/emuladores e ajustes de equalizador específicos por banda. O controle liga/desliga utiliza o efeito Equalizer disponibilizado pelo Android e depende do suporte do dispositivo.
 
 ## Tecnologias
 
