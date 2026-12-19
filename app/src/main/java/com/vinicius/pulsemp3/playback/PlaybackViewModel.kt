@@ -176,6 +176,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun permissionDenied() { _scanMessage.value = "Permissão de áudio negada. Autorize nas configurações para listar suas músicas." }
+
     fun setSearchQuery(value: String) { _searchQuery.value = value }
     fun selectTab(value: String) { _activeTab.value = value }
 
