@@ -47,6 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.vinicius.pulsemp3.data.LibraryScanWorker
+import java.util.concurrent.TimeUnit
 import com.vinicius.pulsemp3.data.PlaylistEntity
 import com.vinicius.pulsemp3.data.TrackEntity
 import com.vinicius.pulsemp3.playback.PlaybackViewModel
@@ -59,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) playbackViewModel.scanLibrary()
+            if (granted) startLibrarySync()
             else playbackViewModel.permissionDenied()
         }
 
@@ -73,6 +78,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun startLibrarySync() {
+        val request = PeriodicWorkRequestBuilder<LibraryScanWorker>(12, TimeUnit.HOURS).build()
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "pulsemp3-library-sync",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+        playbackViewModel.scanLibrary()
+    }
+
     private fun requestAudioPermission() {
         val permission = if (Build.VERSION.SDK_INT >= 33) {
             Manifest.permission.READ_MEDIA_AUDIO
@@ -80,7 +95,7 @@ class MainActivity : ComponentActivity() {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
-            playbackViewModel.scanLibrary()
+            startLibrarySync()
         } else {
             audioPermissionLauncher.launch(permission)
         }
