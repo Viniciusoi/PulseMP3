@@ -1,9 +1,13 @@
 package com.vinicius.pulsemp3.playback
 
 import android.app.Application
+import android.content.Context
 import android.content.ComponentName
 import android.media.audiofx.Equalizer
 import androidx.core.content.ContextCompat
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
@@ -21,6 +25,7 @@ import com.vinicius.pulsemp3.data.TrackEntity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +36,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
+
+private val Context.playbackStateStore by preferencesDataStore(name = "playback_state")
+private val LAST_TRACK_ID = longPreferencesKey("last_track_id")
+private val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
@@ -140,8 +149,31 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     _positionMs.value = player.currentPosition.coerceAtLeast(0L)
                     updateDuration()
                 }
-                delay(300)
+                val activePlayer = controller
+                val trackId = activePlayer?.currentMediaItem?.mediaId?.toLongOrNull()
+                if (trackId != null && activePlayer != null) {
+                    getApplication<Application>().playbackStateStore.edit { preferences ->
+                        preferences[LAST_TRACK_ID] = trackId
+                        preferences[LAST_POSITION_MS] = activePlayer.currentPosition.coerceAtLeast(0L)
+                    }
+                }
+                delay(5_000)
             }
+        }
+    }
+
+    private suspend fun restorePlaybackState() {
+        val app = getApplication<Application>()
+        val saved = app.playbackStateStore.data.first()
+        val trackId = saved[LAST_TRACK_ID] ?: return
+        val position = saved[LAST_POSITION_MS] ?: 0L
+        val library = trackDao.observeAll().first { list -> list.any { it.mediaStoreId == trackId } }
+        val index = library.indexOfFirst { it.mediaStoreId == trackId }
+        val player = controller ?: return
+        if (index >= 0) {
+            player.setMediaItems(library.map(::toMediaItem), index, position)
+            player.prepare()
+            syncPlayerState()
         }
     }
 
@@ -152,7 +184,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _scanMessage.value = "Procurando músicas no dispositivo..."
             runCatching { repository.scanAudioFiles() }
-                .onSuccess { count -> _scanMessage.value = "Biblioteca atualizada: $count faixa(s) encontrada(s)." }
+                .onSuccess { count ->
+                    _scanMessage.value = "Biblioteca atualizada: $count faixa(s) encontrada(s)."
+                    runCatching { restorePlaybackState() }
+                }
                 .onFailure { error -> _scanMessage.value = error.message ?: "Falha ao ler a biblioteca." }
         }
     }
