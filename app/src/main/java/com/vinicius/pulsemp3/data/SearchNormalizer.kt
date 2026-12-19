@@ -5,10 +5,14 @@ import java.text.Normalizer
 
 object SearchNormalizer {
     private val combiningMarks = Regex("\\p{Mn}+")
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val cache = object : LinkedHashMap<String, String>(512, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+            size > 512
+    }
 
-    fun normalize(value: String): String = cache.getOrPut(value) {
-        RustBridge.normalizeOrNull(value) ?: normalizeKotlin(value)
+    fun normalize(value: String): String = synchronized(cache) {
+        cache[value] ?: (RustBridge.normalizeOrNull(value) ?: normalizeKotlin(value))
+            .also { cache[value] = it }
     }
 
     private fun normalizeKotlin(value: String): String =
