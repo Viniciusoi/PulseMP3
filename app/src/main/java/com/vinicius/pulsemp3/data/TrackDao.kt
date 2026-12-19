@@ -22,6 +22,9 @@ interface TrackDao {
     @Query("SELECT COUNT(*) FROM tracks")
     suspend fun count(): Int
 
+    @Query("DELETE FROM tracks")
+    suspend fun clearAll()
+
     @Query("DELETE FROM tracks WHERE mediaStoreId NOT IN (:existingIds)")
     suspend fun deleteMissing(existingIds: List<Long>)
 }
