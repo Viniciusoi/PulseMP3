@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Context.playbackStateStore by preferencesDataStore(name = "playback_state")
 private val LAST_TRACK_ID = longPreferencesKey("last_track_id")
@@ -223,23 +224,33 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun playTrack(index: Int) {
-        val player = controller ?: return
         val library = visibleTracks.value
         if (library.isEmpty() || index !in library.indices) return
-        player.setMediaItems(library.map(::toMediaItem), index, 0L)
-        player.prepare()
-        player.play()
-        syncPlayerState()
+        viewModelScope.launch(Dispatchers.Default) {
+            val mediaItems = library.map(::toMediaItem)
+            withContext(Dispatchers.Main.immediate) {
+                val player = controller ?: return@withContext
+                player.setMediaItems(mediaItems, index, 0L)
+                player.prepare()
+                player.play()
+                syncPlayerState()
+            }
+        }
     }
 
     fun playPlaylistTrack(index: Int) {
-        val player = controller ?: return
         val library = selectedPlaylistTracks.value
         if (library.isEmpty() || index !in library.indices) return
-        player.setMediaItems(library.map(::toMediaItem), index, 0L)
-        player.prepare()
-        player.play()
-        syncPlayerState()
+        viewModelScope.launch(Dispatchers.Default) {
+            val mediaItems = library.map(::toMediaItem)
+            withContext(Dispatchers.Main.immediate) {
+                val player = controller ?: return@withContext
+                player.setMediaItems(mediaItems, index, 0L)
+                player.prepare()
+                player.play()
+                syncPlayerState()
+            }
+        }
     }
 
     fun togglePlayback() {
