@@ -10,28 +10,43 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.vinicius.pulsemp3.data.PlaylistEntity
 import com.vinicius.pulsemp3.data.TrackEntity
 import com.vinicius.pulsemp3.playback.PlaybackViewModel
+import androidx.compose.foundation.layout.heightIn
 
 class MainActivity : ComponentActivity() {
     private val playbackViewModel: PlaybackViewModel by viewModels()
@@ -70,13 +85,25 @@ private fun PulseMp3App(
     viewModel: PlaybackViewModel,
     onScanRequested: () -> Unit
 ) {
-    val tracks by viewModel.tracks.collectAsState()
+    val allTracks by viewModel.tracks.collectAsState()
+    val tracks by viewModel.visibleTracks.collectAsState()
+    val playlists by viewModel.playlists.collectAsState()
+    val playlistTracks by viewModel.selectedPlaylistTracks.collectAsState()
+    val selectedPlaylistId by viewModel.selectedPlaylistId.collectAsState()
+    val activeTab by viewModel.activeTab.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
     val isPlaying by viewModel.isPlaying.collectAsState()
     val currentTitle by viewModel.currentTitle.collectAsState()
     val currentArtist by viewModel.currentArtist.collectAsState()
     val scanMessage by viewModel.scanMessage.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
+    val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
+    val repeatMode by viewModel.repeatMode.collectAsState()
+    val equalizerEnabled by viewModel.equalizerEnabled.collectAsState()
+    val sleepTimerActive by viewModel.sleepTimerActive.collectAsState()
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var playlistName by remember { mutableStateOf("") }
 
     MaterialTheme {
         Surface(
@@ -84,83 +111,324 @@ private fun PulseMp3App(
             color = MaterialTheme.colorScheme.background
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Text("PulseMP3", style = MaterialTheme.typography.headlineLarge)
-                Text("Sua música, offline.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onScanRequested, modifier = Modifier.fillMaxWidth()) {
-                    Text("Buscar músicas no dispositivo")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("PulseMP3", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("Sua música, offline.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = onScanRequested) { Text("↻ Atualizar") }
                 }
-                Text(scanMessage, style = MaterialTheme.typography.bodySmall)
-                Text("Biblioteca • ${tracks.size} faixa(s)", style = MaterialTheme.typography.titleMedium)
 
-                if (tracks.isEmpty()) {
-                    Text("Nenhuma música carregada. Permita o acesso aos áudios e faça uma busca.")
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        itemsIndexed(tracks, key = { _, track -> track.mediaStoreId }) { index, track ->
-                            TrackRow(track = track, onClick = { viewModel.playTrack(index) })
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Músicas", "Favoritas", "Playlists").forEach { tab ->
+                        Button(
+                            onClick = {
+                                viewModel.selectTab(tab)
+                                if (tab != "Playlists") viewModel.setSearchQuery("")
+                            },
+                            shape = RoundedCornerShape(24.dp),
+                            enabled = activeTab != tab
+                        ) { Text(tab) }
+                    }
+                }
+
+                if (activeTab != "Playlists") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = viewModel::setSearchQuery,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Buscar música, artista ou álbum") }
+                    )
+                } else if (selectedPlaylistId == null) {
+                    Button(onClick = { showCreatePlaylist = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("＋ Criar playlist")
+                    }
+                }
+
+                Text(scanMessage, style = MaterialTheme.typography.labelSmall)
+
+                when (activeTab) {
+                    "Playlists" -> {
+                        if (selectedPlaylistId == null) {
+                            if (playlists.isEmpty()) {
+                                Text("Você ainda não criou playlists.")
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(playlists, key = { it.id }) { playlist ->
+                                        Card(modifier = Modifier.fillMaxWidth().clickable {
+                                            viewModel.selectPlaylist(playlist.id)
+                                        }) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(playlist.name, fontWeight = FontWeight.SemiBold)
+                                                    Text("Abrir playlist", style = MaterialTheme.typography.bodySmall)
+                                                }
+                                                TextButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
+                                                    Text("Excluir")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            val selected = playlists.firstOrNull { it.id == selectedPlaylistId }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { viewModel.selectPlaylist(-1L) }) { Text("← Voltar") }
+                                Text(selected?.name ?: "Playlist", fontWeight = FontWeight.Bold)
+                            }
+                            Text("Faixas na playlist", style = MaterialTheme.typography.titleSmall)
+                            LazyColumn(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                itemsIndexed(playlistTracks, key = { _, track -> track.mediaStoreId }) { index, track ->
+                                    PlaylistTrackRow(
+                                        track = track,
+                                        onPlay = { viewModel.playPlaylistTrack(index) },
+                                        onRemove = { viewModel.removeTrackFromPlaylist(selectedPlaylistId, track) }
+                                    )
+                                }
+                                item {
+                                    Divider()
+                                    Text("Adicionar da biblioteca", style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.padding(vertical = 8.dp))
+                                }
+                                items(allTracks.filter { candidate ->
+                                    playlistTracks.none { it.mediaStoreId == candidate.mediaStoreId }
+                                }, key = { it.mediaStoreId }) { track ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(track.title, maxLines = 1)
+                                            Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                        }
+                                        TextButton(onClick = {
+                                            viewModel.addTrackToPlaylist(selectedPlaylistId, track)
+                                        }) { Text("＋ Adicionar") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        if (tracks.isEmpty()) {
+                            Text(
+                                if (allTracks.isEmpty()) "Toque em Atualizar e permita o acesso aos áudios para carregar sua biblioteca."
+                                else "Nenhuma faixa encontrada."
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                itemsIndexed(tracks, key = { _, track -> track.mediaStoreId }) { index, track ->
+                                    TrackRow(
+                                        track = track,
+                                        playlists = playlists,
+                                        onPlay = { viewModel.playTrack(index) },
+                                        onFavorite = { viewModel.toggleFavorite(track) },
+                                        onAddToPlaylist = { playlist -> viewModel.addTrackToPlaylist(playlist.id, track) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
-                Divider()
-                Text(currentTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(currentArtist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                Slider(
-                    value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
-                    onValueChange = { viewModel.seekTo(it.toLong()) },
-                    valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
-                    enabled = durationMs > 0L
+                PlayerPanel(
+                    title = currentTitle,
+                    artist = currentArtist,
+                    isPlaying = isPlaying,
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    shuffleEnabled = shuffleEnabled,
+                    repeatMode = repeatMode,
+                    equalizerEnabled = equalizerEnabled,
+                    sleepTimerActive = sleepTimerActive,
+                    onSeek = viewModel::seekTo,
+                    onPrevious = viewModel::skipToPrevious,
+                    onToggle = viewModel::togglePlayback,
+                    onNext = viewModel::skipToNext,
+                    onShuffle = viewModel::toggleShuffle,
+                    onRepeat = viewModel::cycleRepeatMode,
+                    onEqualizer = viewModel::toggleEqualizer,
+                    onTimer = { viewModel.startSleepTimer(30) },
+                    onCancelTimer = viewModel::cancelSleepTimer
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
-                    Text(formatTime(durationMs), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+
+    if (showCreatePlaylist) {
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylist = false },
+            title = { Text("Nova playlist") },
+            text = {
+                OutlinedTextField(
+                    value = playlistName,
+                    onValueChange = { playlistName = it },
+                    singleLine = true,
+                    label = { Text("Nome da playlist") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.createPlaylist(playlistName)
+                    playlistName = ""
+                    showCreatePlaylist = false
+                }) { Text("Criar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun TrackRow(
+    track: TrackEntity,
+    playlists: List<PlaylistEntity>,
+    onPlay: () -> Unit,
+    onFavorite: () -> Unit,
+    onAddToPlaylist: (PlaylistEntity) -> Unit
+) {
+    var expanded by remember(track.mediaStoreId) { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            Text(
+                "${track.artist} • ${track.album}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+        TextButton(onClick = onFavorite) { Text(if (track.isFavorite) "♥" else "♡") }
+        Box {
+            TextButton(onClick = { expanded = true }) { Text("＋") }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                if (playlists.isEmpty()) {
+                    DropdownMenuItem(text = { Text("Crie uma playlist primeiro") }, onClick = { expanded = false })
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(onClick = viewModel::skipToPrevious) { Text("Anterior") }
-                    Button(
-                        onClick = viewModel::togglePlayback,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    ) {
-                        Text(if (isPlaying) "Pausar" else "Reproduzir")
-                    }
-                    Button(onClick = viewModel::skipToNext) { Text("Próxima") }
+                playlists.forEach { playlist ->
+                    DropdownMenuItem(
+                        text = { Text(playlist.name) },
+                        onClick = { onAddToPlaylist(playlist); expanded = false }
+                    )
+                }
+            }
+        }
+    }
+    Divider(color = MaterialTheme.colorScheme.surfaceVariant)
+}
+
+@Composable
+private fun PlaylistTrackRow(track: TrackEntity, onPlay: () -> Unit, onRemove: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(track.title, maxLines = 1)
+            Text(track.artist, style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = onRemove) { Text("Remover") }
+    }
+}
+
+@Composable
+private fun PlayerPanel(
+    title: String,
+    artist: String,
+    isPlaying: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    equalizerEnabled: Boolean,
+    sleepTimerActive: Boolean,
+    onSeek: (Long) -> Unit,
+    onPrevious: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onEqualizer: () -> Unit,
+    onTimer: () -> Unit,
+    onCancelTimer: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("TOCANDO AGORA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(artist, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Slider(
+                value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
+                onValueChange = { onSeek(it.toLong()) },
+                valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
+                enabled = durationMs > 0L
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
+                Text(formatTime(durationMs), style = MaterialTheme.typography.labelSmall)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onShuffle) { Text(if (shuffleEnabled) "🔀 ON" else "🔀") }
+                TextButton(onClick = onPrevious) { Text("|◀") }
+                Button(onClick = onToggle) { Text(if (isPlaying) "Pausar" else "Reproduzir") }
+                TextButton(onClick = onNext) { Text("▶|") }
+                TextButton(onClick = onRepeat) {
+                    Text(when (repeatMode) {
+                        1 -> "↻"
+                        2 -> "↻¹"
+                        else -> "↻"
+                    })
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onEqualizer) { Text(if (equalizerEnabled) "Equalizador: ligado" else "Equalizador") }
+                TextButton(onClick = if (sleepTimerActive) onCancelTimer else onTimer) {
+                    Text(if (sleepTimerActive) "Cancelar timer" else "Timer 30 min")
                 }
             }
         }
     }
 }
 
-@Composable
-private fun TrackRow(track: TrackEntity, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)
-    ) {
-        Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-        Text(
-            "${track.artist} • ${track.album}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
-}
-
 private fun formatTime(timeMs: Long): String {
-    val totalSeconds = (timeMs.coerceAtLeast(0L) / 1000L)
-    val minutes = totalSeconds / 60L
-    val seconds = totalSeconds % 60L
-    return "%d:%02d".format(minutes, seconds)
+    val totalSeconds = timeMs.coerceAtLeast(0L) / 1000L
+    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
 }
