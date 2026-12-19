@@ -2,6 +2,7 @@ package com.vinicius.pulsemp3.playback
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import android.content.ComponentName
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.edit
@@ -327,6 +328,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     .setTitle(track.title)
                     .setArtist(track.artist)
                     .setAlbumTitle(track.album)
+                    .apply {
+                        if (track.albumId > 0L) {
+                            setArtworkUri(Uri.parse("content://media/external/audio/albumart/${track.albumId}"))
+                        }
+                    }
                     .build()
             )
             .build()
