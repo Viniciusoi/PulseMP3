@@ -10,6 +10,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Spacer
@@ -141,6 +146,7 @@ private fun PulseMp3App(
     val currentArtist by viewModel.currentArtist.collectAsState()
     val currentTrack = allTracks.firstOrNull { it.title == currentTitle && it.artist == currentArtist }
     val currentAlbumId = currentTrack?.albumId ?: 0L
+    val currentIsFavorite = currentTrack?.isFavorite == true
     val scanMessage by viewModel.scanMessage.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
@@ -153,12 +159,13 @@ private fun PulseMp3App(
     var showFullPlayer by remember { mutableStateOf(false) }
 
     PulseTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF100E19)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF100F1A)) {
             if (showFullPlayer) {
                 FullNowPlayingScreen(
                     title = currentTitle,
                     artist = currentArtist,
                     albumId = currentAlbumId,
+                    isFavorite = currentIsFavorite,
                     isPlaying = isPlaying,
                     positionMs = positionMs,
                     durationMs = durationMs,
@@ -172,7 +179,9 @@ private fun PulseMp3App(
                     onShuffle = viewModel::toggleShuffle,
                     onRepeat = viewModel::cycleRepeatMode,
                     onEqualizer = viewModel::toggleEqualizer,
-                    onTimer = { viewModel.startSleepTimer(30) }
+                    onTimer = { viewModel.startSleepTimer(30) },
+                    onFavorite = { currentTrack?.let(viewModel::toggleFavorite) },
+                    onQueue = { showFullPlayer = false }
                 )
             } else {
                 Column(
@@ -201,7 +210,7 @@ private fun PulseMp3App(
                         color = Color(0xFFF7F4FF),
                         fontWeight = FontWeight.Bold
                     )
-                    Text("${allTracks.size} músicas no aparelho", color = Color(0xFFA9A4B8),
+                    Text("${allTracks.size} músicas no aparelho", color = Color(0xFFA9A7BD),
                         style = MaterialTheme.typography.bodyLarge)
 
                     if (activeTab != "Playlists") {
@@ -213,14 +222,14 @@ private fun PulseMp3App(
                             placeholder = { Text("⌕  Buscar músicas, artistas, álbuns") },
                             shape = RoundedCornerShape(30.dp),
                             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFF211E2D),
-                                unfocusedContainerColor = Color(0xFF211E2D),
+                                focusedContainerColor = Color(0xFF1B1A29),
+                                unfocusedContainerColor = Color(0xFF1B1A29),
                                 focusedBorderColor = Color.Transparent,
                                 unfocusedBorderColor = Color.Transparent,
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
-                                focusedPlaceholderColor = Color(0xFFAAA4BB),
-                                unfocusedPlaceholderColor = Color(0xFFAAA4BB)
+                                focusedPlaceholderColor = Color(0xFFA9A7BD),
+                                unfocusedPlaceholderColor = Color(0xFFA9A7BD)
                             )
                         )
                     } else if (selectedPlaylistId == null) {
@@ -233,12 +242,12 @@ private fun PulseMp3App(
                         items(listOf("Músicas", "Álbuns", "Artistas", "Pastas", "Favoritas", "Playlists")) { tab ->
                             val selected = activeTab == tab
                             Surface(
-                                modifier = Modifier.clickable { viewModel.selectTab(tab) },
-                                shape = RoundedCornerShape(28.dp),
-                                color = if (selected) Color(0xFFA58AFF) else Color(0xFF211E2D)
+                                modifier = Modifier.height(40.dp).clickable { viewModel.selectTab(tab) },
+                                shape = RoundedCornerShape(24.dp),
+                                color = if (selected) Color(0xFF9D8CFF) else Color(0xFF1B1A29)
                             ) {
-                                Text(tab, modifier = Modifier.padding(horizontal = 17.dp, vertical = 11.dp),
-                                    color = if (selected) Color(0xFF171321) else Color(0xFFE7E1F2),
+                                Text(tab, modifier = Modifier.padding(horizontal = 16.dp, vertical = 0.dp),
+                                    color = if (selected) Color(0xFF171525) else Color(0xFFF4F3FA),
                                     fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -395,23 +404,23 @@ private fun ArtworkPlaceholder(
 
 @Composable
 private fun MiniPlayer(
-    title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    title: String, artist: String, albumId: Long, isFavorite: Boolean, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     onOpen: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
-        shape = RoundedCornerShape(28.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF242137))
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(68.dp).clickable(onClick = onOpen),
+        shape = RoundedCornerShape(20.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF24223A))
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (albumId > 0L) {
                     AsyncImage(model = Uri.parse("content://media/external/audio/albumart/$albumId"),
-                        contentDescription = "Capa do álbum", modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
-                } else ArtworkPlaceholder(Modifier.size(54.dp), RoundedCornerShape(13.dp))
+                        contentDescription = "Capa do álbum", modifier = Modifier.size(52.dp), contentScale = ContentScale.Crop)
+                } else ArtworkPlaceholder(Modifier.size(52.dp), RoundedCornerShape(12.dp))
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(title.ifBlank { "PulseMP3" }, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(artist.ifBlank { "Escolha uma música" }, color = Color(0xFFB9B3C8),
@@ -419,16 +428,16 @@ private fun MiniPlayer(
                 }
                 Button(onClick = onToggle, modifier = Modifier.size(54.dp), shape = RoundedCornerShape(50),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFA58AFF))) {
-                Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFF171321), style = MaterialTheme.typography.titleLarge)
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF9D8CFF))) {
+                Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFF171525), style = MaterialTheme.typography.titleLarge)
             }
                 TextButton(onClick = onNext) { Text("▶|", color = Color.White) }
             }
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 3.dp),
-                color = Color(0xFFA58AFF),
-                trackColor = Color(0xFF39334E)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(2.dp),
+                color = Color(0xFF9D8CFF),
+                trackColor = Color.Transparent
             )
         }
     }
@@ -440,10 +449,10 @@ private fun FullNowPlayingScreen(
     shuffleEnabled: Boolean, repeatMode: Int,
     onBack: () -> Unit, onSeek: (Long) -> Unit, onPrevious: () -> Unit, onToggle: () -> Unit,
     onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit, onEqualizer: () -> Unit,
-    onTimer: () -> Unit
+    onTimer: () -> Unit, onFavorite: () -> Unit, onQueue: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF100F1A)).padding(horizontal = 24.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -451,19 +460,20 @@ private fun FullNowPlayingScreen(
             Text("Tocando agora", color = Color(0xFFD7D1E2), fontWeight = FontWeight.SemiBold)
             Text("⋮", color = Color.White, style = MaterialTheme.typography.headlineMedium)
         }
-        Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 22.dp), contentAlignment = Alignment.Center) {
-            if (albumId > 0L) {
-                AsyncImage(model = Uri.parse("content://media/external/audio/albumart/$albumId"),
-                    contentDescription = "Capa de $title", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else ArtworkPlaceholder(Modifier.fillMaxSize(), RoundedCornerShape(30.dp))
+        Crossfade(targetState = albumId, label = "album-art") { artworkId ->
+            if (artworkId > 0L) AsyncImage(model = Uri.parse("content://media/external/audio/albumart/$artworkId"),
+                contentDescription = "Capa de $title", modifier = Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Crop)
+            else ArtworkPlaceholder(Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(28.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title.ifBlank { "Nenhuma música" }, color = Color.White,
+                Text(title.ifBlank { "Nenhuma música" }, color = Color(0xFFF4F3FA),
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(artist, color = Color(0xFFB9B3C8), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(artist, color = Color(0xFFA9A7BD), style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
-            Text("♥", color = Color(0xFFB49AFF), style = MaterialTheme.typography.headlineMedium)
+            TextButton(onClick = onFavorite, modifier = Modifier.size(48.dp).semantics { contentDescription = "Favoritar música" }) {
+                Text(if (isFavorite) "♥" else "♡", color = if (isFavorite) Color(0xFF9D8CFF) else Color(0xFFA9A7BD), style = MaterialTheme.typography.headlineMedium)
+            }
         }
         Slider(
             value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
@@ -471,13 +481,14 @@ private fun FullNowPlayingScreen(
             valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
             enabled = durationMs > 0L,
             colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Color.White, activeTrackColor = Color(0xFFA58AFF),
-                inactiveTrackColor = Color(0xFF39334E)
+                thumbColor = Color.White, activeTrackColor = Color(0xFF9D8CFF),
+                inactiveTrackColor = Color(0xFF39364F),
+                thumbColor = Color(0xFFF4F3FA)
             )
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(positionMs), color = Color(0xFFAAA4BB))
-            Text(formatTime(durationMs), color = Color(0xFFAAA4BB))
+            Text(formatTime(positionMs), color = Color(0xFFA9A7BD), style = MaterialTheme.typography.bodySmall)
+            Text(formatTime(durationMs), color = Color(0xFFA9A7BD), style = MaterialTheme.typography.bodySmall)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onShuffle) { Text(if (shuffleEnabled) "🔀" else "⇄", color = Color(0xFFB49AFF)) }
@@ -490,10 +501,10 @@ private fun FullNowPlayingScreen(
             TextButton(onClick = onRepeat) { Text(if (repeatMode == 1) "↻¹" else "↻", color = Color(0xFFB49AFF)) }
         }
         Divider(color = Color(0xFF302B3C))
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onEqualizer) { Text("♬", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
-            TextButton(onClick = onTimer) { Text("◷", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
-            TextButton(onClick = onBack) { Text("☷", color = Color.White, style = MaterialTheme.typography.headlineMedium) }
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onEqualizer, modifier = Modifier.size(48.dp).semantics { contentDescription = "Equalizador" }) { Text("♬", color = Color(0xFFF4F3FA), style = MaterialTheme.typography.headlineMedium) }
+            TextButton(onClick = onTimer, modifier = Modifier.size(48.dp).semantics { contentDescription = "Timer de desligamento" }) { Text("◷", color = Color(0xFFF4F3FA), style = MaterialTheme.typography.headlineMedium) }
+            TextButton(onClick = onQueue, modifier = Modifier.size(48.dp).semantics { contentDescription = "Fila de reprodução" }) { Text("☷", color = Color(0xFFF4F3FA), style = MaterialTheme.typography.headlineMedium) }
         }
     }
 }
@@ -534,20 +545,20 @@ private fun TrackRow(
     var expanded by remember(track.mediaStoreId) { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)) {
       Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+        modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
         if (track.albumId > 0L) {
             AsyncImage(
                 model = Uri.parse("content://media/external/audio/albumart/${track.albumId}"),
                 contentDescription = "Capa de ${track.album}",
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(52.dp),
                 contentScale = ContentScale.Crop
             )
         } else {
             Surface(
-                modifier = Modifier.size(48.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(52.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -557,7 +568,8 @@ private fun TrackRow(
             }
         }
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                color = if (track.isFavorite) Color(0xFF9D8CFF) else Color(0xFFF4F3FA))
             Text(
                 "${track.artist} • ${track.album}",
                 style = MaterialTheme.typography.bodySmall,
@@ -565,7 +577,7 @@ private fun TrackRow(
                 maxLines = 1
             )
         }
-        Text(formatTime(track.durationMs), color = Color(0xFFA9A4B8), style = MaterialTheme.typography.bodyMedium,
+        Text(formatTime(track.durationMs), color = Color(0xFFA9A7BD), style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 8.dp))
         Box {
             TextButton(onClick = { expanded = true }) { Text("⋮", color = Color(0xFFA9A4B8)) }
