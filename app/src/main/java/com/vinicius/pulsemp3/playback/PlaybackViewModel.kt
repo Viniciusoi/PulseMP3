@@ -82,7 +82,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             "Pastas" -> source.filter { (it.folderPath.ifBlank { "Pasta desconhecida" }) == group }
             else -> source
         }
-        val normalizedQuery = normalize(query)
+        val normalizedQuery = SearchNormalizer.normalize(query)
         if (normalizedQuery.isBlank()) grouped else grouped.filter { track ->
             SearchNormalizer.matches(track, query)
         }
