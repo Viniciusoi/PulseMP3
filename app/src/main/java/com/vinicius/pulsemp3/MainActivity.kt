@@ -752,17 +752,17 @@ private fun PulseMp3WebApp(
     val bridge = remember(viewModel) {
         object {
             @JavascriptInterface fun ready() { webView?.post { webView?.evaluateJavascript("window.updatePulse && window.updatePulse("+stateJson(allTracks, tracks, tab, title, artist, playing, position, duration, shuffle, repeat, favorites)+")", null) } }
-            @JavascriptInterface fun scan() { onScanRequested() }
+            @JavascriptInterface fun scan() { (context as? android.app.Activity)?.runOnUiThread { onScanRequested() } }
             @JavascriptInterface fun search(value: String) { viewModel.setSearchQuery(value) }
             @JavascriptInterface fun tab(value: String) { viewModel.selectTab(value) }
             @JavascriptInterface fun play(index: Int) { viewModel.playTrack(index) }
             @JavascriptInterface fun toggle() { viewModel.togglePlayback() }
             @JavascriptInterface fun next() { viewModel.skipToNext() }
             @JavascriptInterface fun previous() { viewModel.skipToPrevious() }
-            @JavascriptInterface fun seek(value: Int) { viewModel.seekTo((duration * value.coerceIn(0,1000) / 1000).toLong()) }
+            @JavascriptInterface fun seek(value: Int) { val d = viewModel.durationMs.value; viewModel.seekTo(d * value.coerceIn(0,1000) / 1000) }
             @JavascriptInterface fun shuffle() { viewModel.toggleShuffle() }
             @JavascriptInterface fun repeat() { viewModel.cycleRepeatMode() }
-            @JavascriptInterface fun favorite() { current?.let(viewModel::toggleFavorite) }
+            @JavascriptInterface fun favorite() { val nowTitle = viewModel.currentTitle.value; val nowArtist = viewModel.currentArtist.value; viewModel.tracks.value.firstOrNull { it.title == nowTitle && it.artist == nowArtist }?.let(viewModel::toggleFavorite) }
             @JavascriptInterface fun equalizer() { viewModel.toggleEqualizer() }
             @JavascriptInterface fun timer() { viewModel.startSleepTimer(30) }
             @JavascriptInterface fun queue() { }
