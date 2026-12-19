@@ -144,7 +144,9 @@ private fun PulseMp3App(
     val isPlaying by viewModel.isPlaying.collectAsState()
     val currentTitle by viewModel.currentTitle.collectAsState()
     val currentArtist by viewModel.currentArtist.collectAsState()
-    val currentTrack = allTracks.firstOrNull { it.title == currentTitle && it.artist == currentArtist }
+    val currentTrack = remember(allTracks, currentTitle, currentArtist) {
+        allTracks.firstOrNull { it.title == currentTitle && it.artist == currentArtist }
+    }
     val currentAlbumId = currentTrack?.albumId ?: 0L
     val currentIsFavorite = currentTrack?.isFavorite == true
     val currentTrackId = currentTrack?.mediaStoreId
