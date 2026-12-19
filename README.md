@@ -1,45 +1,50 @@
 # PulseMP3
 
-Player de música offline para Android, desenvolvido em Kotlin com Jetpack Compose e Material 3.
+**Sua música. Seu ritmo. Sem internet, sem complicação.**
 
-O PulseMP3 lê os arquivos de áudio locais do aparelho, organiza a biblioteca e reproduz as faixas com ExoPlayer e MediaSession.
+O **PulseMP3** é um reprodutor de música offline para Android, desenvolvido para quem quer ouvir sua coleção local com uma experiência simples, organizada e elegante. Encontre suas faixas, monte playlists, favorite músicas e continue ouvindo mesmo com a tela bloqueada — tudo diretamente no aparelho.
 
-## Recursos implementados
+## ✨ Destaques
 
-- Biblioteca local com Room e leitura do MediaStore.
-- Sincronização manual e periódica com WorkManager, incluindo remoção de faixas que não existem mais.
-- Navegação por músicas, artistas, álbuns e pastas.
-- Busca em tempo real sem diferenciar acentos ou maiúsculas/minúsculas.
-- Capas de álbum na biblioteca e nos metadados da sessão de mídia.
-- Favoritos persistidos no banco local.
-- Criação, exclusão e edição de playlists.
-- ExoPlayer em MediaSessionService para reprodução em segundo plano.
-- Fila de reprodução, anterior/próxima, shuffle e repetição (desligado/todas/uma).
-- Notificação de mídia e integração com os controles do Android/tela de bloqueio.
-- Seekbar com posição e duração, com retomada da última faixa e posição.
-- Foco de áudio, pausa ao desconectar fones e wake lock local durante reprodução.
-- Equalizador de áudio do Android com ativação/desativação quando suportado pelo aparelho.
-- Timer de desligamento de 30 minutos, com cancelamento.
-- Tema automático claro/escuro e cores dinâmicas em Android 12+.
+- 🎵 **Biblioteca local:** encontre músicas armazenadas no dispositivo, organizadas por faixas, artistas, álbuns e pastas.
+- 🔎 **Busca inteligente:** pesquisa por título, artista e álbum, ignorando diferenças entre acentos e letras maiúsculas/minúsculas.
+- 🧹 **Biblioteca mais limpa:** filtra arquivos com duração de até 1 minuto e 20 segundos para evitar áudios curtos e gravações de aplicativos de mensagem.
+- ❤️ **Favoritos e playlists:** salve suas músicas preferidas e organize suas próprias listas.
+- ▶️ **Reprodução em segundo plano:** continue ouvindo com controles na notificação e na tela de bloqueio.
+- 🔀 **Controle da reprodução:** avançar, voltar, embaralhar, repetir e acompanhar o progresso da faixa.
+- 🎚️ **Recursos extras:** equalizador do Android (quando suportado pelo aparelho) e timer de desligamento.
+- 📱 **Offline de verdade:** a biblioteca e a reprodução usam os arquivos locais, sem exigir streaming.
 
-**Ainda pendente:** testes de reprodução em aparelhos físicos/emuladores e ajustes de equalizador específicos por banda. O controle liga/desliga utiliza o efeito Equalizer disponibilizado pelo Android e depende do suporte do dispositivo.
+## 🧰 Tecnologias e linguagens
 
-## Tecnologias
+O projeto é desenvolvido principalmente em **Kotlin**. Também utiliza linguagens de configuração e recursos nativos do ecossistema Android:
 
-- Kotlin 2.0.21 e Jetpack Compose / Material 3
+| Linguagem | Onde é utilizada |
+|---|---|
+| **Kotlin** | Código do aplicativo, interface Jetpack Compose, lógica, banco de dados e reprodução |
+| **XML** | Manifesto Android e recursos visuais/ícones |
+| **Kotlin DSL (`.gradle.kts`)** | Configuração dos projetos e dependências Gradle |
+| **YAML** | Automação de compilação e CI/CD no GitHub Actions |
+| **Properties** | Configurações do Gradle e do projeto |
+
+### Bibliotecas e arquitetura
+
+- Jetpack Compose e Material 3
 - AndroidX Media3 (ExoPlayer e MediaSession)
-- Room com KAPT, DataStore e WorkManager
-- MVVM com ViewModel e StateFlow
-- Coil para capas de álbum
+- Room, DataStore e WorkManager
+- ViewModel, StateFlow e arquitetura MVVM
+- Coil para carregamento de capas
 
-## Requisitos
+> O GitHub identifica automaticamente as linguagens com base nos arquivos do repositório. A lista acima documenta as linguagens e formatos realmente utilizados no projeto; ela não altera manualmente o gráfico automático de linguagens do GitHub.
+
+## 📲 Requisitos
 
 - Android 8.0 (API 26) ou superior
+- Android SDK 35
 - JDK 17
 - Gradle 8.11.1
-- Android SDK 35
 
-## Como compilar
+## 🛠️ Compilar o projeto
 
 Com o Android SDK instalado e o Gradle 8.11.1 disponível:
 
@@ -47,21 +52,29 @@ Com o Android SDK instalado e o Gradle 8.11.1 disponível:
 gradle assembleDebug
 ```
 
-O APK será gerado em `app/build/outputs/apk/debug/app-debug.apk`.
+O APK de depuração será gerado em:
 
-O GitHub Actions compila o projeto em pushes e pull requests e publica o APK como artefato. Builds antigos da mesma branch são cancelados automaticamente para priorizar o commit mais recente. Tags no padrão `v*` geram um GitHub Release com o APK anexado.
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-## Instalação
+O GitHub Actions executa os testes e a compilação automaticamente em pushes e pull requests. O APK é disponibilizado como artefato da execução. Tags no padrão `v*` são usadas para publicar uma release com o APK anexado.
 
-1. Baixe `app-debug.apk` nos artefatos da execução do GitHub Actions.
-2. Transfira o arquivo para o Android.
-3. Autorize a instalação pelo navegador ou gerenciador de arquivos, se solicitado.
-4. Abra o PulseMP3 e permita o acesso aos arquivos de áudio.
+## 📥 Instalar
 
-## Desenvolvimento
+1. Baixe o APK nos artefatos da execução do GitHub Actions.
+2. Transfira o arquivo para o dispositivo Android.
+3. Autorize a instalação, caso o Android solicite.
+4. Abra o PulseMP3 e conceda acesso aos arquivos de áudio.
 
-O trabalho é organizado na branch `dev`, com commits no padrão Conventional Commits. Consulte as [Issues](../../issues) e o [Pull Request](../../pull/1) para acompanhar o histórico.
+## 🚧 Estado do projeto
 
-## Licença
+O PulseMP3 está em desenvolvimento ativo. A compatibilidade do equalizador depende do suporte oferecido pelo dispositivo Android, e testes adicionais em aparelhos físicos continuam importantes para validar a experiência em diferentes modelos.
 
-Distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
+## 🤝 Desenvolvimento
+
+O desenvolvimento acontece na branch `dev`, com commits no padrão Conventional Commits. Consulte as [Issues](../../issues) e o [Pull Request](../../pull/1) para acompanhar o andamento.
+
+## 📄 Licença
+
+Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE).
