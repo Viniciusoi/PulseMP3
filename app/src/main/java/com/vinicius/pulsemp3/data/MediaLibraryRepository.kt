@@ -20,6 +20,7 @@ import java.io.File
 
 private val Context.scanPreferences by preferencesDataStore(name = "library_scan")
 private val LAST_SCAN_KEY = longPreferencesKey("last_scan_seconds")
+private const val MIN_TRACK_DURATION_MS = 80_000L
 
 class MediaLibraryRepository(
     private val context: Context,
@@ -72,8 +73,8 @@ class MediaLibraryRepository(
         val cursor = context.contentResolver.query(
             collection,
             projection.toTypedArray(),
-            null,
-            null,
+            "${MediaStore.Audio.Media.DURATION} > ?",
+            arrayOf(MIN_TRACK_DURATION_MS.toString()),
             "${MediaStore.Audio.Media.DATE_MODIFIED} ASC"
         ) ?: error("Não foi possível consultar os arquivos de áudio.")
         cursor.use { cursor ->
