@@ -139,6 +139,8 @@ private fun PulseMp3App(
     val isPlaying by viewModel.isPlaying.collectAsState()
     val currentTitle by viewModel.currentTitle.collectAsState()
     val currentArtist by viewModel.currentArtist.collectAsState()
+    val currentTrack = allTracks.firstOrNull { it.title == currentTitle && it.artist == currentArtist }
+    val currentAlbumId = currentTrack?.albumId ?: 0L
     val scanMessage by viewModel.scanMessage.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
@@ -156,6 +158,7 @@ private fun PulseMp3App(
                 FullNowPlayingScreen(
                     title = currentTitle,
                     artist = currentArtist,
+                    albumId = currentAlbumId,
                     isPlaying = isPlaying,
                     positionMs = positionMs,
                     durationMs = durationMs,
@@ -333,6 +336,7 @@ private fun PulseMp3App(
                     MiniPlayer(
                         title = currentTitle,
                         artist = currentArtist,
+                        albumId = currentAlbumId,
                         isPlaying = isPlaying,
                         positionMs = positionMs,
                         durationMs = durationMs,
@@ -367,7 +371,7 @@ private fun PulseMp3App(
 
 @Composable
 private fun MiniPlayer(
-    title: String, artist: String, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     onOpen: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit
 ) {
     Card(
@@ -380,19 +384,20 @@ private fun MiniPlayer(
                 modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(modifier = Modifier.size(54.dp), shape = RoundedCornerShape(13.dp),
-                    color = Color(0xFF7960D7)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("♫", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-                    }
-                }
+                if (albumId > 0L) {
+                    AsyncImage(model = Uri.parse("content://media/external/audio/albumart/$albumId"),
+                        contentDescription = "Capa do álbum", modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
+                } else ArtworkPlaceholder(Modifier.size(54.dp), RoundedCornerShape(13.dp))
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(title.ifBlank { "PulseMP3" }, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(artist.ifBlank { "Escolha uma música" }, color = Color(0xFFB9B3C8),
                         style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
-                TextButton(onClick = onToggle) { Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFFB49AFF),
-                    style = MaterialTheme.typography.headlineMedium) }
+                Button(onClick = onToggle, modifier = Modifier.size(54.dp), shape = RoundedCornerShape(50),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFA58AFF))) {
+                Text(if (isPlaying) "Ⅱ" else "▶", color = Color(0xFF171321), style = MaterialTheme.typography.titleLarge)
+            }
                 TextButton(onClick = onNext) { Text("▶|", color = Color.White) }
             }
             androidx.compose.material3.LinearProgressIndicator(
@@ -407,7 +412,7 @@ private fun MiniPlayer(
 
 @Composable
 private fun FullNowPlayingScreen(
-    title: String, artist: String, isPlaying: Boolean, positionMs: Long, durationMs: Long,
+    title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     shuffleEnabled: Boolean, repeatMode: Int,
     onBack: () -> Unit, onSeek: (Long) -> Unit, onPrevious: () -> Unit, onToggle: () -> Unit,
     onNext: () -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit, onEqualizer: () -> Unit,
@@ -422,19 +427,11 @@ private fun FullNowPlayingScreen(
             Text("Tocando agora", color = Color(0xFFD7D1E2), fontWeight = FontWeight.SemiBold)
             Text("⋮", color = Color.White, style = MaterialTheme.typography.headlineMedium)
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 22.dp),
-            shape = RoundedCornerShape(30.dp),
-            color = Color(0xFF6650C5)
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.linearGradient(listOf(Color(0xFFB39AFF), Color(0xFF6650C5), Color(0xFF32216D)))
-                ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("♫", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.displayLarge)
-            }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 22.dp), contentAlignment = Alignment.Center) {
+            if (albumId > 0L) {
+                AsyncImage(model = Uri.parse("content://media/external/audio/albumart/$albumId"),
+                    contentDescription = "Capa de $title", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else ArtworkPlaceholder(Modifier.fillMaxSize(), RoundedCornerShape(30.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -544,9 +541,10 @@ private fun TrackRow(
                 maxLines = 1
             )
         }
-        TextButton(onClick = onFavorite) { Text(if (track.isFavorite) "♥" else "♡") }
+        Text(formatTime(track.durationMs), color = Color(0xFFA9A4B8), style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(start = 8.dp))
         Box {
-            TextButton(onClick = { expanded = true }) { Text("＋") }
+            TextButton(onClick = { expanded = true }) { Text("⋮", color = Color(0xFFA9A4B8)) }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 if (playlists.isEmpty()) {
                     DropdownMenuItem(text = { Text("Crie uma playlist primeiro") }, onClick = { expanded = false })
