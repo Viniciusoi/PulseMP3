@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) playbackViewModel.scanLibrary()
+            else playbackViewModel.permissionDenied()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
