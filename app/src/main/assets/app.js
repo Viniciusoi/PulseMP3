@@ -1,4 +1,6 @@
 let state = {};
+let lastTracksSignature = "";
+let lastRenderedTab = null;
 const $ = id => document.getElementById(id);
 
 function fmt(ms) {
@@ -10,10 +12,10 @@ function setImage(id, source) {
   const image = $(id);
   if (!image) return;
   if (source) {
-    image.src = source;
+    if (image.getAttribute("src") !== source) image.src = source;
     image.style.visibility = "visible";
   } else {
-    image.removeAttribute("src");
+    if (image.hasAttribute("src")) image.removeAttribute("src");
     image.style.visibility = "visible";
   }
 }
@@ -76,8 +78,11 @@ function update(nextState) {
 
 function renderTracks() {
   const container = $("tracks");
-  container.replaceChildren();
   const tracks = Array.isArray(state.tracks) ? state.tracks : [];
+  const signature = tracks.map(track => [track.id, track.title, track.artist, track.album, track.duration, track.artwork].join("|")).join(";");
+  if (signature === lastTracksSignature) return;
+  lastTracksSignature = signature;
+  container.replaceChildren();
   if (!tracks.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
@@ -117,6 +122,8 @@ function renderTracks() {
 
 function renderTabs() {
   const container = $("tabs");
+  if (state.tab === lastRenderedTab) return;
+  lastRenderedTab = state.tab;
   container.replaceChildren();
   ["Músicas", "Álbuns", "Artistas", "Pastas", "Favoritas", "Playlists"].forEach(tab => {
     const button = document.createElement("button");
