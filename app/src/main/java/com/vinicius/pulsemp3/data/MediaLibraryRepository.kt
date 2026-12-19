@@ -59,7 +59,7 @@ class MediaLibraryRepository(
         val favoriteIds = trackDao.getFavoriteIds().toSet()
         val found = mutableListOf<TrackEntity>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        context.contentResolver.query(
+        val cursor = context.contentResolver.query(
             collection,
             projection.toTypedArray(),
             null,
