@@ -28,7 +28,5 @@ private val LightColors = lightColorScheme(
 
 @Composable
 fun PulseTheme(content: @Composable () -> Unit) {
-    val darkTheme = isSystemInDarkTheme()
-    val colors = if (darkTheme) DarkColors else LightColors
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = DarkColors, content = content)
 }
