@@ -436,10 +436,11 @@ private fun TrackRow(
     onAddToPlaylist: (PlaylistEntity) -> Unit
 ) {
     var expanded by remember(track.mediaStoreId) { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(vertical = 8.dp),
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay)) {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
-    ) {
+      ) {
         if (track.albumId > 0L) {
             AsyncImage(
                 model = Uri.parse("content://media/external/audio/albumart/${track.albumId}"),
@@ -447,6 +448,17 @@ private fun TrackRow(
                 modifier = Modifier.size(48.dp),
                 contentScale = ContentScale.Crop
             )
+        } else {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("♫", color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLarge)
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
@@ -472,8 +484,8 @@ private fun TrackRow(
                 }
             }
         }
+      }
     }
-    Divider(color = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @Composable
@@ -489,6 +501,16 @@ private fun PlaylistTrackRow(track: TrackEntity, onPlay: () -> Unit, onRemove: (
                 modifier = Modifier.size(42.dp),
                 contentScale = ContentScale.Crop
             )
+        } else {
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(9.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("♫", color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
             Text(track.title, maxLines = 1)
