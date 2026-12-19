@@ -14,7 +14,7 @@ function setImage(id, source) {
     image.style.visibility = "visible";
   } else {
     image.removeAttribute("src");
-    image.style.visibility = "hidden";
+    image.style.visibility = "visible";
   }
 }
 
