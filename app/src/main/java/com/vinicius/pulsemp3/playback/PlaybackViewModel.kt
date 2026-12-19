@@ -140,20 +140,23 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }, ContextCompat.getMainExecutor(application))
 
         viewModelScope.launch {
+            var lastSaveTime = 0L
             while (true) {
-                controller?.let { player ->
-                    _positionMs.value = player.currentPosition.coerceAtLeast(0L)
-                    updateDuration()
-                }
                 val activePlayer = controller
-                val trackId = activePlayer?.currentMediaItem?.mediaId?.toLongOrNull()
-                if (trackId != null && activePlayer != null) {
-                    getApplication<Application>().playbackStateStore.edit { preferences ->
-                        preferences[LAST_TRACK_ID] = trackId
-                        preferences[LAST_POSITION_MS] = activePlayer.currentPosition.coerceAtLeast(0L)
+                if (activePlayer != null) {
+                    _positionMs.value = activePlayer.currentPosition.coerceAtLeast(0L)
+                    updateDuration()
+                    val now = System.currentTimeMillis()
+                    val trackId = activePlayer.currentMediaItem?.mediaId?.toLongOrNull()
+                    if (trackId != null && now - lastSaveTime >= 5_000L) {
+                        getApplication<Application>().playbackStateStore.edit { preferences ->
+                            preferences[LAST_TRACK_ID] = trackId
+                            preferences[LAST_POSITION_MS] = activePlayer.currentPosition.coerceAtLeast(0L)
+                        }
+                        lastSaveTime = now
                     }
                 }
-                delay(5_000)
+                delay(300)
             }
         }
     }
