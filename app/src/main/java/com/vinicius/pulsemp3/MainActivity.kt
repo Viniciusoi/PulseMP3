@@ -370,6 +370,30 @@ private fun PulseMp3App(
 }
 
 @Composable
+private fun ArtworkPlaceholder(
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(28.dp)
+) {
+    Box(
+        modifier = modifier.background(
+            Brush.linearGradient(listOf(Color(0xFFB49AFF), Color(0xFF7558D6), Color(0xFF34216F))),
+            shape
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier.align(Alignment.TopEnd).size(150.dp)
+                .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(100.dp))
+        )
+        Box(
+            modifier = Modifier.align(Alignment.BottomStart).size(125.dp)
+                .background(Color(0xFF21164F).copy(alpha = 0.45f), RoundedCornerShape(100.dp))
+        )
+        Text("♫", color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.displayLarge)
+    }
+}
+
+@Composable
 private fun MiniPlayer(
     title: String, artist: String, albumId: Long, isPlaying: Boolean, positionMs: Long, durationMs: Long,
     onOpen: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit
@@ -549,6 +573,10 @@ private fun TrackRow(
                 if (playlists.isEmpty()) {
                     DropdownMenuItem(text = { Text("Crie uma playlist primeiro") }, onClick = { expanded = false })
                 }
+                DropdownMenuItem(
+                    text = { Text(if (track.isFavorite) "Remover dos favoritos" else "Adicionar aos favoritos") },
+                    onClick = { onFavorite(); expanded = false }
+                )
                 playlists.forEach { playlist ->
                     DropdownMenuItem(
                         text = { Text(playlist.name) },
