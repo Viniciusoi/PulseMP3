@@ -25,9 +25,10 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - name: Compilar núcleo Rust (JNI)
+        working-directory: rust/pulse_core
         run: |
           cargo install cargo-ndk --locked
-          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o app/src/main/jniLibs build --release --manifest-path rust/pulse_core/Cargo.toml
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../../app/src/main/jniLibs build --release
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
